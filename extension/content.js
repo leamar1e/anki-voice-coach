@@ -63,10 +63,31 @@
     return document.body;
   }
 
+  // Lines that only tell you to reveal the answer (common in custom card
+  // templates) are not part of the question.
+  const HINT_LINE = /^(antwort aufdecken|antwort zeigen|show answer|tap to (show|reveal)|klicken zum aufdecken)\b.*$/i;
+
   function cleanText(el) {
     const clone = el.cloneNode(true);
     clone.querySelectorAll("button, script, style, nav, header, footer, [role=button], #anki-voice-coach-host").forEach((n) => n.remove());
-    return (clone.innerText ?? clone.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
+    // innerText only honours <br> and block layout when the node is rendered,
+    // so measure it off-screen.
+    const holder = document.createElement("div");
+    holder.style.cssText = "position:absolute;left:-99999px;top:0;width:800px";
+    holder.appendChild(clone);
+    document.body.appendChild(holder);
+    const raw = holder.innerText || clone.textContent || "";
+    holder.remove();
+    return raw.split("\n").map((l) => l.trim()).filter((l) => !HINT_LINE.test(l))
+      .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  // Answer side without a <hr id=answer>: drop every line that already was on
+  // the question side, so only the new (answer) text remains.
+  function subtractLines(full, front) {
+    const seen = new Set(front.split("\n").map((l) => l.trim()).filter(Boolean));
+    return full.split("\n").filter((l) => !seen.has(l.trim())).join("\n")
+      .replace(/^(antwort|answer|lösung|loesung)\s*:?\s*\n/i, "").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   // Returns { front, back } – back is "" while the answer is hidden.
@@ -397,10 +418,8 @@
     await sleep(150);
     const card = readCard();
     if (card.back !== undefined) return card.back;
-    // No <hr id=answer>: strip the question text from the full text.
-    let full = card.full || "";
-    if (session.front && full.startsWith(session.front)) full = full.slice(session.front.length);
-    return full.trim();
+    // No <hr id=answer> (custom template): strip the question lines.
+    return subtractLines(card.full || "", session.front || "") || (card.full || "");
   }
 
   async function submitAnswer(opts = {}) {
