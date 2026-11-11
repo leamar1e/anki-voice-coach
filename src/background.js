@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   effort: "low",
   lang: "de-DE",
   autoConfirmSeconds: 4,
+  answerPauseSeconds: 2.5,
   readQuestion: true,
   readAnswer: false,
   speakFeedback: true,
@@ -98,12 +99,31 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       .then((result) => sendResponse({ ok: true, result }))
       .catch((err) => {
         let message = err?.message || String(err);
-        if (err instanceof Anthropic.AuthenticationError) message = "API-Key ungültig.";
+        if (err instanceof Anthropic.AuthenticationError) message = "Anthropic hat den API-Key abgelehnt (401). In den Einstellungen auf „Key testen“ klicken.";
+        else if (err instanceof Anthropic.PermissionDeniedError) message = "Der API-Key darf dieses Modell nicht nutzen (403).";
+        else if (err instanceof Anthropic.NotFoundError) message = "Modell nicht gefunden (404) – anderes Modell in den Einstellungen wählen.";
         else if (err instanceof Anthropic.RateLimitError) message = "Rate-Limit erreicht, kurz warten.";
         else if (err instanceof Anthropic.APIConnectionError) message = "Keine Verbindung zur Claude-API.";
         sendResponse({ ok: false, error: message });
       });
     return true; // async response
+  }
+  if (msg?.type === "testKey") {
+    (async () => {
+      const s = await getSettings();
+      const client = new Anthropic({ apiKey: msg.apiKey, dangerouslyAllowBrowser: true, maxRetries: 0 });
+      await client.models.retrieve(msg.model || s.model);
+    })()
+      .then(() => sendResponse({ ok: true }))
+      .catch((err) => {
+        let message = err?.message || String(err);
+        if (err instanceof Anthropic.AuthenticationError) message = "Key wird von Anthropic abgelehnt (401): falsch kopiert, gelöscht oder kein API-Key.";
+        else if (err instanceof Anthropic.PermissionDeniedError) message = "Key gültig, aber keine Berechtigung für dieses Modell (403).";
+        else if (err instanceof Anthropic.NotFoundError) message = "Key gültig, aber dieses Modell gibt es für dich nicht (404).";
+        else if (err instanceof Anthropic.APIConnectionError) message = "Keine Verbindung zu api.anthropic.com.";
+        sendResponse({ ok: false, error: message });
+      });
+    return true;
   }
   if (msg?.type === "getSettings") {
     getSettings().then((s) => sendResponse({ ...s, apiKey: s.apiKey ? "set" : "" }));

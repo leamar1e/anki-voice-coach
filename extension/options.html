@@ -22,7 +22,9 @@
 
   <label for="apiKey">Claude API-Key</label>
   <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" />
-  <div class="hint">Erstellen unter console.anthropic.com → API Keys.</div>
+  <div class="hint">Erstellen unter console.anthropic.com → API Keys → „Create Key“. Ein Claude-Pro-Abo (claude.ai) enthält <b>keinen</b> API-Zugang; die API braucht ein eigenes Guthaben in der Console.</div>
+  <div class="hint" id="keyHint"></div>
+  <button id="testKey" type="button" style="margin-top:8px">Key testen</button> <span id="testResult"></span>
 
   <label for="model">Modell</label>
   <select id="model">
@@ -50,6 +52,9 @@
 
   <label for="autoConfirmSeconds">Bewertung automatisch übernehmen nach (Sekunden, 0 = nur mit „okay“)</label>
   <input id="autoConfirmSeconds" type="number" min="0" max="30" step="1" />
+
+  <label for="answerPauseSeconds">Antwort abschicken nach … Sekunden Sprechpause</label>
+  <input id="answerPauseSeconds" type="number" min="1" max="10" step="0.5" />
 
   <label for="speechRate">Vorlese-Tempo</label>
   <input id="speechRate" type="number" min="0.5" max="2" step="0.1" />

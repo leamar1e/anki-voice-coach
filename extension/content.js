@@ -9,6 +9,7 @@
   let settings = {
     lang: "de-DE",
     autoConfirmSeconds: 4,
+    answerPauseSeconds: 2.5,
     readQuestion: true,
     readAnswer: false,
     speakFeedback: true,
@@ -303,7 +304,7 @@
       session.answerParts.push(text);
       ui.setAnswer(session.answerParts.join(" "));
       clearTimeout(session.answerTimer);
-      session.answerTimer = setTimeout(submitAnswer, 1400);
+      session.answerTimer = setTimeout(submitAnswer, (Number(settings.answerPauseSeconds) || 2.5) * 1000);
     }
   }
 
