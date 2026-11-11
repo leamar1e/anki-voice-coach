@@ -20,18 +20,26 @@
   <h1>Anki Voice Coach</h1>
   <p class="hint">Der API-Key wird nur lokal in dieser Erweiterung gespeichert und nur an api.anthropic.com gesendet.</p>
 
-  <label for="apiKey">Claude API-Key</label>
-  <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" />
-  <div class="hint">Erstellen unter console.anthropic.com → API Keys → „Create Key“. Ein Claude-Pro-Abo (claude.ai) enthält <b>keinen</b> API-Zugang; die API braucht ein eigenes Guthaben in der Console.</div>
+  <label for="connection">Verbindung</label>
+  <select id="connection">
+    <option value="direct">Anthropic direkt (api.anthropic.com, API-Key)</option>
+    <option value="proxy">Lokaler Proxy (z. B. Hai Proxy, Bearer-Token)</option>
+  </select>
+
+  <div id="proxyBox">
+    <label for="baseUrl">Proxy-Adresse</label>
+    <input id="baseUrl" type="text" placeholder="http://localhost:6655/anthropic" />
+    <div class="hint">Die Adresse, die auch Claude Code als ANTHROPIC_BASE_URL nutzt (ohne /v1).</div>
+  </div>
+
+  <label for="apiKey" id="keyLabel">Claude API-Key</label>
+  <input id="apiKey" type="password" autocomplete="off" />
+  <div class="hint" id="keyHelp"></div>
   <div class="hint" id="keyHint"></div>
-  <button id="testKey" type="button" style="margin-top:8px">Key testen</button> <span id="testResult"></span>
 
   <label for="model">Modell</label>
-  <select id="model">
-    <option value="claude-opus-5-5">Claude Opus 5.5 (beste Bewertung)</option>
-    <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (schneller, günstiger)</option>
-    <option value="claude-haiku-5-5">Claude Haiku 5.5 (am schnellsten, am günstigsten)</option>
-  </select>
+  <select id="model"></select>
+  <button id="testKey" type="button" style="margin-top:10px">Verbindung testen</button> <span id="testResult"></span>
 
   <label for="effort">Denk-Aufwand</label>
   <select id="effort">

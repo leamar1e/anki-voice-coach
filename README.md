@@ -19,6 +19,15 @@ Das gebaute `extension/background.js` ist im Repo enthalten. `npm` brauchst du n
 npm install && npm run build
 ```
 
+### Lokaler Proxy (z. B. Hai Proxy)
+
+Statt eines eigenen Anthropic-API-Keys kannst du einen lokalen Gateway nutzen, wie ihn auch Claude Code verwendet:
+
+1. In den Einstellungen bei **Verbindung** die Option „Lokaler Proxy“ wählen.
+2. Als **Proxy-Adresse** `http://localhost:6655/anthropic` eintragen (entspricht `ANTHROPIC_BASE_URL` in Claude Code).
+3. Als **Proxy-Token** denselben Wert wie `ANTHROPIC_AUTH_TOKEN` eintragen. Er wird als `Authorization: Bearer …` gesendet.
+4. Ein Modell wählen (Sonnet 4.6 ist empfohlen), auf **Verbindung testen** klicken und speichern.
+
 ## Benutzung
 
 1. In AnkiWeb einloggen und einen Stapel zum Lernen öffnen (`ankiuser.net/study`).

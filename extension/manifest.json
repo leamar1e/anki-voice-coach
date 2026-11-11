@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Anki Voice Coach",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lerne deine AnkiWeb-Karten per Stimme – Claude korrigiert deine Antwort und bewertet mit Again/Hard/Good/Easy.",
-  "permissions": ["storage", "scripting"],
+  "permissions": [
+    "storage",
+    "scripting"
+  ],
   "host_permissions": [
     "https://api.anthropic.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
     "https://ankiuser.net/*",
     "https://ankiweb.net/*"
   ],
@@ -15,8 +20,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://ankiuser.net/*", "https://ankiweb.net/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://ankiuser.net/*",
+        "https://ankiweb.net/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -26,7 +36,10 @@
   },
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+V", "mac": "Alt+Shift+V" },
+      "suggested_key": {
+        "default": "Alt+Shift+V",
+        "mac": "Alt+Shift+V"
+      },
       "description": "Voice Coach starten/pausieren"
     }
   }

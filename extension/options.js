@@ -1,5 +1,7 @@
 const DEFAULTS = {
   apiKey: "",
+  connection: "direct",
+  baseUrl: "http://localhost:6655/anthropic",
   model: "claude-opus-5-5",
   effort: "low",
   lang: "de-DE",
@@ -11,48 +13,84 @@ const DEFAULTS = {
   speechRate: 1.1,
 };
 
+const MODELS = {
+  direct: [
+    ["claude-opus-5-5", "Claude Opus 5.5 (beste Bewertung)"],
+    ["claude-sonnet-5-5", "Claude Sonnet 5.5 (schneller, günstiger)"],
+    ["claude-haiku-5-5", "Claude Haiku 5.5 (am schnellsten, am günstigsten)"],
+  ],
+  proxy: [
+    ["claude-sonnet-4-6", "Claude Sonnet 4.6 (empfohlen)"],
+    ["claude-opus-4-8", "Claude Opus 4.8 (gründlich, langsamer)"],
+    ["claude-haiku-4-5", "Claude Haiku 4.5 (am schnellsten)"],
+  ],
+};
+
 const fields = Object.keys(DEFAULTS);
+const $ = (id) => document.getElementById(id);
+
+function fillModels(conn, selected) {
+  const list = MODELS[conn] || MODELS.direct;
+  $("model").innerHTML = list.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  $("model").value = list.some(([v]) => v === selected) ? selected : list[0][0];
+}
+
+function updateConnectionUi() {
+  const proxy = $("connection").value === "proxy";
+  $("proxyBox").hidden = !proxy;
+  $("keyLabel").textContent = proxy ? "Proxy-Token" : "Claude API-Key";
+  $("apiKey").placeholder = proxy ? "Token für den Proxy" : "sk-ant-api03-…";
+  $("keyHelp").innerHTML = proxy
+    ? "Der Token, den du auch in Claude Code als ANTHROPIC_AUTH_TOKEN nutzt. Er wird als „Authorization: Bearer …“ an den Proxy geschickt."
+    : "Erstellen unter console.anthropic.com → API Keys → „Create Key“. Ein Claude-Pro-Abo enthält <b>keinen</b> API-Zugang.";
+  keyHint();
+}
+
+function keyHint() {
+  const k = $("apiKey").value.trim();
+  const hint = $("keyHint");
+  if (!k || $("connection").value === "proxy") hint.textContent = "";
+  else if (!k.startsWith("sk-ant-api")) hint.textContent = "⚠ Ein Claude-API-Key beginnt mit „sk-ant-api…“. Für Hai Proxy oben „Lokaler Proxy“ wählen.";
+  else if (k.length < 80) hint.textContent = "⚠ Der Key ist zu kurz (" + k.length + " Zeichen). Wurde er vollständig kopiert?";
+  else hint.textContent = "Format sieht gut aus.";
+}
+
+function readForm() {
+  const out = {};
+  for (const k of fields) {
+    const el = $(k);
+    if (el.type === "checkbox") out[k] = el.checked;
+    else if (el.type === "number") out[k] = Number(String(el.value).replace(",", "."));
+    else out[k] = el.value.trim();
+  }
+  return out;
+}
 
 chrome.storage.local.get(DEFAULTS).then((s) => {
   for (const k of fields) {
-    const el = document.getElementById(k);
+    if (k === "model") continue;
+    const el = $(k);
     if (el.type === "checkbox") el.checked = !!s[k];
     else el.value = s[k];
   }
+  fillModels(s.connection, s.model);
+  updateConnectionUi();
 });
 
-document.getElementById("save").addEventListener("click", async () => {
-  const out = {};
-  for (const k of fields) {
-    const el = document.getElementById(k);
-    if (el.type === "checkbox") out[k] = el.checked;
-    else if (el.type === "number") out[k] = Number(el.value);
-    else out[k] = el.value.trim();
-  }
-  await chrome.storage.local.set(out);
-  const saved = document.getElementById("saved");
-  saved.textContent = "Gespeichert ✓";
-  setTimeout(() => (saved.textContent = ""), 2000);
+$("connection").addEventListener("change", () => {
+  fillModels($("connection").value, $("model").value);
+  updateConnectionUi();
+});
+$("apiKey").addEventListener("input", keyHint);
+
+$("save").addEventListener("click", async () => {
+  await chrome.storage.local.set(readForm());
+  $("saved").textContent = "Gespeichert ✓";
+  setTimeout(() => ($("saved").textContent = ""), 2000);
 });
 
-function keyHint() {
-  const k = document.getElementById("apiKey").value.trim();
-  const hint = document.getElementById("keyHint");
-  if (!k) hint.textContent = "";
-  else if (!k.startsWith("sk-ant-api")) hint.textContent = "⚠ Ein Claude-API-Key beginnt mit „sk-ant-api…“. Das hier sieht nicht danach aus.";
-  else if (k.length < 80) hint.textContent = "⚠ Der Key ist zu kurz (" + k.length + " Zeichen) – echte Keys haben ca. 100+. Wurde er vollständig kopiert?";
-  else hint.textContent = "Format sieht gut aus (" + k.length + " Zeichen).";
-}
-document.getElementById("apiKey").addEventListener("input", keyHint);
-chrome.storage.local.get({ apiKey: "" }).then(() => setTimeout(keyHint, 50));
-
-document.getElementById("testKey").addEventListener("click", async () => {
-  const out = document.getElementById("testResult");
-  out.textContent = "Teste …";
-  const res = await chrome.runtime.sendMessage({
-    type: "testKey",
-    apiKey: document.getElementById("apiKey").value.trim(),
-    model: document.getElementById("model").value,
-  });
-  out.textContent = res?.ok ? "✓ Key funktioniert mit diesem Modell." : "✗ " + (res?.error || "Unbekannter Fehler");
+$("testKey").addEventListener("click", async () => {
+  $("testResult").textContent = "Teste …";
+  const res = await chrome.runtime.sendMessage({ type: "testKey", settings: readForm() });
+  $("testResult").textContent = res?.ok ? "✓ Verbindung und Modell funktionieren." : "✗ " + (res?.error || "Unbekannter Fehler");
 });

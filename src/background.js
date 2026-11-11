@@ -4,6 +4,10 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export const DEFAULT_SETTINGS = {
   apiKey: "",
+  // "direct" = api.anthropic.com with x-api-key; "proxy" = local gateway
+  // (e.g. Hai Proxy) with Authorization: Bearer.
+  connection: "direct",
+  baseUrl: "http://localhost:6655/anthropic",
   model: "claude-opus-5-5",
   effort: "low",
   lang: "de-DE",
@@ -46,40 +50,64 @@ Verlange nicht den exakten Wortlaut der Rückseite; die Bedeutung zählt. Enthä
 "feedback": ein bis zwei kurze Sätze zum Vorlesen (höchstens ca. 30 Wörter), direkt an die Person gerichtet, in der Sprache der Karte. Bei Fehlern: sag, was gefehlt hat oder falsch war. Keine Aufzählungen, kein Markdown.
 "explanation": eine etwas ausführlichere Erklärung (3–6 Sätze), die beim Verstehen hilft – wird nur auf Nachfrage vorgelesen.`;
 
+function makeClient(settings, overrides = {}) {
+  const s = { ...settings, ...overrides };
+  const opts = { dangerouslyAllowBrowser: true }; // key stays in this extension; never sent to AnkiWeb
+  if (s.connection === "proxy") {
+    opts.baseURL = (s.baseUrl || "").replace(/\/+$/, "");
+    opts.authToken = s.apiKey;
+    opts.apiKey = null;
+  } else {
+    opts.apiKey = s.apiKey;
+  }
+  if (overrides.maxRetries !== undefined) opts.maxRetries = overrides.maxRetries;
+  return new Anthropic(opts);
+}
+
+// Older models (Haiku 4.5, Sonnet 4.5 and earlier) reject output_config.effort.
+const supportsEffort = (model) => !/haiku-4|sonnet-4-5|sonnet-4-0|opus-4-[01]|claude-3/.test(model);
+
+// Tolerant JSON extraction for gateways that drop structured-output params.
+function parseGrade(text) {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Claude hat kein JSON geliefert.");
+  const r = JSON.parse(m[0]);
+  if (!["again", "hard", "good", "easy"].includes(r.rating)) throw new Error("Ungültige Bewertung von Claude.");
+  return { correct: r.rating === "good" || r.rating === "easy", feedback: "", explanation: "", ...r };
+}
+
 async function grade({ front, back, answer, seconds }) {
   const settings = await getSettings();
   if (!settings.apiKey) {
-    throw new Error("Kein API-Key hinterlegt. Öffne die Einstellungen der Erweiterung.");
+    throw new Error("Kein API-Key/Token hinterlegt. Öffne die Einstellungen der Erweiterung.");
   }
-  const client = new Anthropic({
-    apiKey: settings.apiKey,
-    dangerouslyAllowBrowser: true, // key stays in this extension; never sent to AnkiWeb
-  });
+  const client = makeClient(settings);
 
-  const userContent = `VORDERSEITE:\n${front}\n\nRÜCKSEITE (Musterlösung):\n${back}\n\nGESPROCHENE ANTWORT:\n${answer || "(keine Antwort)"}\n\nBEDENKZEIT: ${Math.round(seconds)} Sekunden`;
+  const userContent = `VORDERSEITE:\n${front}\n\nRÜCKSEITE (Musterlösung):\n${back}\n\nGESPROCHENE ANTWORT:\n${answer || "(keine Antwort)"}\n\nBEDENKZEIT: ${Math.round(seconds)} Sekunden\n\nAntworte ausschließlich mit einem JSON-Objekt ohne Markdown: {\"rating\": \"again\" | \"hard\" | \"good\" | \"easy\", \"correct\": true | false, \"feedback\": \"…\", \"explanation\": \"…\"}. rating muss genau eines der vier englischen Wörter sein.`;
 
+  const outputConfig = { format: { type: "json_schema", schema: GRADE_SCHEMA } };
+  if (supportsEffort(settings.model)) outputConfig.effort = settings.effort;
   const params = {
     model: settings.model,
     max_tokens: 4000,
     system: SYSTEM_PROMPT,
-    output_config: {
-      effort: settings.effort,
-      format: { type: "json_schema", schema: GRADE_SCHEMA },
-    },
+    output_config: outputConfig,
     messages: [{ role: "user", content: userContent }],
   };
 
-  // Server-side refusal fallbacks are only offered on some models.
-  const supportsFallbacks = ["claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5", "claude-opus-5"].includes(settings.model);
+  // Server-side refusal fallbacks: only on api.anthropic.com and only some models.
+  const supportsFallbacks = settings.connection !== "proxy"
+    && ["claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5", "claude-opus-5"].includes(settings.model);
   let response;
-  if (supportsFallbacks) {
-    response = await client.beta.messages.create({
-      ...params,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
-  } else {
-    response = await client.messages.create(params);
+  try {
+    response = supportsFallbacks
+      ? await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+      : await client.messages.create(params);
+  } catch (err) {
+    // A gateway may not know output_config – retry with the prompt-only JSON instruction.
+    if (!(err instanceof Anthropic.BadRequestError)) throw err;
+    const { output_config: _drop, ...plain } = params;
+    response = await client.messages.create(plain);
   }
 
   if (response.stop_reason === "refusal") {
@@ -89,40 +117,39 @@ async function grade({ front, back, answer, seconds }) {
     .filter((b) => b.type === "text")
     .map((b) => b.text)
     .join("");
-  const result = JSON.parse(text);
-  return result;
+  return parseGrade(text);
+}
+
+function describeError(err, settings) {
+  const where = settings?.connection === "proxy" ? "Der Proxy" : "Anthropic";
+  if (err instanceof Anthropic.AuthenticationError) return `${where} hat den Key/Token abgelehnt (401). In den Einstellungen „Verbindung testen“.`;
+  if (err instanceof Anthropic.PermissionDeniedError) return "Keine Berechtigung für dieses Modell (403).";
+  if (err instanceof Anthropic.NotFoundError) return "Modell oder Adresse nicht gefunden (404) – Modell/Proxy-URL prüfen.";
+  if (err instanceof Anthropic.RateLimitError) return "Rate-Limit erreicht, kurz warten.";
+  if (err instanceof Anthropic.BadRequestError) return `Anfrage abgelehnt (400): ${err.message}`;
+  if (err instanceof Anthropic.APIConnectionError) {
+    return settings?.connection === "proxy"
+      ? `Keine Verbindung zum Proxy unter ${settings.baseUrl} – läuft er?`
+      : "Keine Verbindung zu api.anthropic.com.";
+  }
+  return err?.message || String(err);
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "grade") {
-    grade(msg.payload)
-      .then((result) => sendResponse({ ok: true, result }))
-      .catch((err) => {
-        let message = err?.message || String(err);
-        if (err instanceof Anthropic.AuthenticationError) message = "Anthropic hat den API-Key abgelehnt (401). In den Einstellungen auf „Key testen“ klicken.";
-        else if (err instanceof Anthropic.PermissionDeniedError) message = "Der API-Key darf dieses Modell nicht nutzen (403).";
-        else if (err instanceof Anthropic.NotFoundError) message = "Modell nicht gefunden (404) – anderes Modell in den Einstellungen wählen.";
-        else if (err instanceof Anthropic.RateLimitError) message = "Rate-Limit erreicht, kurz warten.";
-        else if (err instanceof Anthropic.APIConnectionError) message = "Keine Verbindung zur Claude-API.";
-        sendResponse({ ok: false, error: message });
-      });
+    getSettings().then((settings) =>
+      grade(msg.payload)
+        .then((result) => sendResponse({ ok: true, result }))
+        .catch((err) => sendResponse({ ok: false, error: describeError(err, settings) })));
     return true; // async response
   }
   if (msg?.type === "testKey") {
-    (async () => {
-      const s = await getSettings();
-      const client = new Anthropic({ apiKey: msg.apiKey, dangerouslyAllowBrowser: true, maxRetries: 0 });
-      await client.models.retrieve(msg.model || s.model);
-    })()
+    // Tests the values currently typed in the options page (not yet saved).
+    const s = { ...msg.settings };
+    const client = makeClient(s, { maxRetries: 0 });
+    client.messages.create({ model: s.model, max_tokens: 16, messages: [{ role: "user", content: "Sag nur: ok" }] })
       .then(() => sendResponse({ ok: true }))
-      .catch((err) => {
-        let message = err?.message || String(err);
-        if (err instanceof Anthropic.AuthenticationError) message = "Key wird von Anthropic abgelehnt (401): falsch kopiert, gelöscht oder kein API-Key.";
-        else if (err instanceof Anthropic.PermissionDeniedError) message = "Key gültig, aber keine Berechtigung für dieses Modell (403).";
-        else if (err instanceof Anthropic.NotFoundError) message = "Key gültig, aber dieses Modell gibt es für dich nicht (404).";
-        else if (err instanceof Anthropic.APIConnectionError) message = "Keine Verbindung zu api.anthropic.com.";
-        sendResponse({ ok: false, error: message });
-      });
+      .catch((err) => sendResponse({ ok: false, error: describeError(err, s) }));
     return true;
   }
   if (msg?.type === "getSettings") {
