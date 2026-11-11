@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Mock AnkiWeb Study</title>
+  <style>
+    body { font-family: sans-serif; margin: 40px; }
+    #qa { font-size: 22px; margin-bottom: 24px; }
+    .btns button { margin-right: 8px; padding: 8px 14px; }
+  </style>
+</head>
+<body>
+  <!-- Rough imitation of the AnkiWeb study screen, used to test the content
+       script without a real account. Open via `npm run test:mock`. -->
+  <main>
+    <div id="qa"></div>
+    <div class="btns" id="btns"></div>
+  </main>
+  <div id="log" style="margin-top:30px;color:#666"></div>
+  <script>
+    const cards = [
+      { q: "Hauptstadt von Frankreich?", a: "Paris" },
+      { q: "Was bedeutet CIA in der IT-Sicherheit?", a: "Confidentiality, Integrity, Availability" },
+      { q: "2 + 2 = ?", a: "4" },
+    ];
+    let i = 0;
+    window.ratings = [];
+    function showQuestion() {
+      const c = cards[i % cards.length];
+      document.getElementById("qa").innerHTML = `<div>${c.q}</div>`;
+      document.getElementById("btns").innerHTML = `<button id="show">Show Answer</button>`;
+      document.getElementById("show").onclick = showAnswer;
+    }
+    function showAnswer() {
+      const c = cards[i % cards.length];
+      document.getElementById("qa").innerHTML = `<div>${c.q}</div><hr id="answer"><div>${c.a}</div>`;
+      document.getElementById("btns").innerHTML = ["Again", "Hard", "Good", "Easy"]
+        .map((l, k) => `<button data-ease="${k + 1}"><span>${["<1m", "6m", "10m", "4d"][k]}</span><br>${l}</button>`).join("");
+      document.querySelectorAll("[data-ease]").forEach((b) => (b.onclick = () => rate(b)));
+    }
+    function rate(b) {
+      window.ratings.push(b.innerText.split("\n").pop());
+      document.getElementById("log").textContent = "Bewertungen: " + window.ratings.join(", ");
+      i++;
+      document.getElementById("qa").innerHTML = "";
+      document.getElementById("btns").innerHTML = "";
+      setTimeout(showQuestion, 200);
+    }
+    showQuestion();
+
+    // Stub of the extension API: fake settings and a naive grader.
+    window.chrome = {
+      storage: { onChanged: { addListener() {} } },
+      runtime: {
+        async sendMessage(msg) {
+          if (msg.type === "getSettings") return { apiKey: "set", lang: "de-DE", autoConfirmSeconds: 1, readQuestion: false, speakFeedback: false, readAnswer: false, speechRate: 1 };
+          if (msg.type === "grade") {
+            window.lastGradeRequest = msg.payload;
+            const ok = msg.payload.answer.toLowerCase().includes(msg.payload.back.toLowerCase().split(",")[0].toLowerCase());
+            return { ok: true, result: { rating: ok ? "good" : "again", correct: ok, feedback: ok ? "Richtig." : "Leider falsch.", explanation: "Mock" } };
+          }
+        },
+      },
+    };
+  </script>
+  <script src="../extension/content.js"></script>
+</body>
+</html>

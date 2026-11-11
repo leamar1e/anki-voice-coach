@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Anki Voice Coach – Einstellungen</title>
+  <style>
+    body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 620px; margin: 32px auto; padding: 0 16px; color: #1d1d1f; }
+    h1 { font-size: 22px; }
+    label { display: block; margin: 16px 0 4px; font-weight: 600; }
+    input, select { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #c7c7cc; border-radius: 8px; }
+    input[type=checkbox] { width: auto; margin-right: 8px; }
+    .check { display: flex; align-items: center; font-weight: 400; }
+    .hint { color: #6e6e73; font-size: 13px; }
+    button { font: inherit; margin-top: 20px; padding: 8px 18px; border-radius: 8px; border: 0; background: #1d1d1f; color: #fff; cursor: pointer; }
+    #saved { margin-left: 10px; color: #248a3d; }
+    @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input, select { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } button { background: #f2f2f7; color: #1c1c1e; } }
+  </style>
+</head>
+<body>
+  <h1>Anki Voice Coach</h1>
+  <p class="hint">Der API-Key wird nur lokal in dieser Erweiterung gespeichert und nur an api.anthropic.com gesendet.</p>
+
+  <label for="apiKey">Claude API-Key</label>
+  <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" />
+  <div class="hint">Erstellen unter console.anthropic.com → API Keys.</div>
+
+  <label for="model">Modell</label>
+  <select id="model">
+    <option value="claude-opus-5-5">Claude Opus 5.5 (beste Bewertung)</option>
+    <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (schneller, günstiger)</option>
+    <option value="claude-haiku-5-5">Claude Haiku 5.5 (am schnellsten, am günstigsten)</option>
+  </select>
+
+  <label for="effort">Denk-Aufwand</label>
+  <select id="effort">
+    <option value="low">niedrig – schnelle Antworten (empfohlen)</option>
+    <option value="medium">mittel</option>
+    <option value="high">hoch – gründlicher, langsamer</option>
+  </select>
+
+  <label for="lang">Sprache (Spracherkennung &amp; Vorlesen)</label>
+  <select id="lang">
+    <option value="de-DE">Deutsch</option>
+    <option value="en-US">Englisch (US)</option>
+    <option value="en-GB">Englisch (UK)</option>
+    <option value="es-ES">Spanisch</option>
+    <option value="fr-FR">Französisch</option>
+    <option value="it-IT">Italienisch</option>
+  </select>
+
+  <label for="autoConfirmSeconds">Bewertung automatisch übernehmen nach (Sekunden, 0 = nur mit „okay“)</label>
+  <input id="autoConfirmSeconds" type="number" min="0" max="30" step="1" />
+
+  <label for="speechRate">Vorlese-Tempo</label>
+  <input id="speechRate" type="number" min="0.5" max="2" step="0.1" />
+
+  <label class="check"><input id="readQuestion" type="checkbox" />Frage vorlesen</label>
+  <label class="check"><input id="speakFeedback" type="checkbox" />Claudes Feedback vorlesen</label>
+  <label class="check"><input id="readAnswer" type="checkbox" />Bei falscher Antwort die Lösung vorlesen</label>
+
+  <button id="save">Speichern</button><span id="saved"></span>
+  <script src="options.js"></script>
+</body>
+</html>
