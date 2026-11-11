@@ -115,4 +115,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   return false;
 });
 
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// Toolbar icon: on an AnkiWeb tab show/start the coach (injecting the content
+// script if the tab was opened before the extension was installed);
+// everywhere else open the settings.
+chrome.action.onClicked.addListener(async (tab) => {
+  const isAnki = /^https:\/\/(ankiuser\.net|ankiweb\.net)\//.test(tab?.url || "");
+  if (!isAnki) {
+    chrome.runtime.openOptionsPage();
+    return;
+  }
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: "toggle" });
+  } catch {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+    await chrome.tabs.sendMessage(tab.id, { type: "toggle" });
+  }
+});

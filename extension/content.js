@@ -630,12 +630,25 @@
     if (pageState() !== "none" || /\/study/.test(location.pathname)) mount();
   }
 
-  loadSettings().then(() => {
-    maybeMount();
-    ui.refresh();
-    setInterval(maybeMount, 1500);
-  });
+  // Mount right away; settings arrive asynchronously and must not block the UI.
+  maybeMount();
+  ui.refresh();
+  setInterval(maybeMount, 1500);
+  loadSettings().then(() => ui.refresh());
   speechSynthesis.getVoices();
+
+  // Toolbar icon / keyboard shortcut: show the panel and start or pause.
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type !== "toggle") return false;
+    mount();
+    $(".panel").classList.remove("min");
+    (async () => {
+      await loadSettings();
+      if (session.active) pauseSession(); else startSession();
+    })();
+    sendResponse({ ok: true });
+    return false;
+  });
 
   // Test hook for the local mock page only.
   if (location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
