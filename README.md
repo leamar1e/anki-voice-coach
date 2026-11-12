@@ -53,6 +53,21 @@ Statt eines eigenen Anthropic-API-Keys kannst du einen lokalen Gateway nutzen, w
 
 Während du antwortest, zählen Wörter wie „ja“ oder „gut“ als **Antwort**, nicht als Befehl. Nach Claudes Bewertung wird sie nach einigen Sekunden (einstellbar) automatisch übernommen, sofern du nicht widersprichst.
 
+### Tippen statt sprechen
+
+Unten im Panel kannst du deine Antwort auch eintippen. Das Feld wächst mit deinem Text mit. **Enter** schickt ab, **Shift+Enter** macht eine neue Zeile. Tastendrücke im Feld gehen nicht an AnkiWeb weiter.
+
+### Schriftliche Bewertung
+
+Nach jeder Karte zeigt das Panel:
+- die Bewertung (z. B. **Good · Gut**) und ob die Antwort inhaltlich richtig war
+- **Warum diese Bewertung**: was richtig war und was gefehlt hat
+- **Das kannst du verbessern**: konkrete Tipps zum Merken
+- **Erklärung**: Hintergrund zur Lösung
+- vier Knöpfe **Again / Hard / Good / Easy**. Claudes Vorschlag ist hervorgehoben, ein Klick legt die Bewertung fest.
+
+Sobald du im Panel scrollst, hineinklickst oder tippst, wird der Countdown für die automatische Übernahme angehalten. So hast du Zeit, die Bewertung in Ruhe zu lesen.
+
 ### So bewertet Claude
 
 - **Again**: falsch, Kernaussage fehlt oder „weiß nicht“

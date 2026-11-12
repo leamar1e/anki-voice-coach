@@ -434,7 +434,7 @@
       session.back = await revealAnswer();
       ui.showBack(session.back);
       if (opts.forceAgain) {
-        session.lastResult = { rating: "again", correct: false, feedback: "Kein Problem. Hier ist die Lösung.", explanation: "" };
+        session.lastResult = { rating: "again", correct: false, reason: "Du hast die Antwort nicht gewusst – deshalb „Again“, die Karte kommt bald wieder.", improve: "• Lies die Lösung aufmerksam und sag sie einmal in eigenen Worten.\n• Merk dir das Schlüsselwort der Lösung als Anker.", feedback: "Kein Problem. Hier ist die Lösung.", explanation: "" };
         ui.setResult(session.lastResult);
         await speak(`Die Lösung: ${session.back}`);
         session.phase = "confirming";
@@ -516,35 +516,51 @@
   shadow.innerHTML = `
   <style>
     :host { all: initial; }
-    .panel { position: fixed; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); z-index: 2147483647;
+    .panel { position: fixed; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+      display: flex; flex-direction: column; z-index: 2147483647;
       font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1d1d1f;
       background: #fff; border: 1px solid #d9d9e0; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.15); overflow: hidden; }
-    .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f5f5f7; border-bottom: 1px solid #e5e5ea; }
+    .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f5f5f7; border-bottom: 1px solid #e5e5ea; flex: none; }
     .title { font-weight: 600; flex: 1; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #c7c7cc; }
     .dot.on { background: #e5484d; animation: pulse 1.4s infinite; }
     @keyframes pulse { 50% { opacity: .35; } }
-    button { font: inherit; border: 1px solid #d1d1d6; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+    button { font: inherit; border: 1px solid #d1d1d6; background: #fff; color: inherit; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
     button.primary { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
-    .body { padding: 10px 12px; display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
-    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #8e8e93; }
+    .body { padding: 10px 12px; display: grid; gap: 10px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #8e8e93; margin-bottom: 2px; }
     .box { white-space: pre-wrap; word-break: break-word; }
     .heard { color: #636366; font-style: italic; min-height: 1.4em; }
     .status { font-size: 13px; color: #3a3a3c; }
-    .result { border-radius: 10px; padding: 8px 10px; }
-    .r-again { background: #fde8e8; } .r-hard { background: #fff3dc; } .r-good { background: #e3f5e8; } .r-easy { background: #e3eefd; }
-    .rating { font-weight: 700; }
+    .result { border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid transparent; }
+    .r-again { background: #fde8e8; border-color: #f3b8b8; } .r-hard { background: #fff3dc; border-color: #f1d28f; }
+    .r-good { background: #e3f5e8; border-color: #a9dcb8; } .r-easy { background: #e3eefd; border-color: #a8c6f0; }
+    .verdict { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .badge { font-weight: 700; font-size: 16px; }
+    .correct { font-size: 12px; color: #636366; }
+    .section .label { color: #6e6e73; }
+    details summary { cursor: pointer; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6e6e73; }
+    details .box { margin-top: 4px; }
+    .rate-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .rate-row button { padding: 6px 4px; font-size: 13px; }
+    .rate-row button.suggested { font-weight: 700; outline: 2px solid currentColor; outline-offset: -2px; }
+    .rate-row .again { color: #b42318; } .rate-row .hard { color: #9a6700; } .rate-row .good { color: #1a7f37; } .rate-row .easy { color: #0b5cad; }
     .stats { font-size: 12px; color: #8e8e93; }
-    .row { display: flex; gap: 6px; flex-wrap: wrap; }
-    input { font: inherit; flex: 1; min-width: 0; border: 1px solid #d1d1d6; border-radius: 8px; padding: 4px 8px; }
-    .min .body { display: none; }
+    .foot { flex: none; border-top: 1px solid #e5e5ea; padding: 8px 12px; display: grid; gap: 4px; }
+    .row { display: flex; gap: 6px; align-items: flex-end; }
+    textarea { font: inherit; flex: 1; min-width: 0; resize: none; overflow-y: hidden; border: 1px solid #d1d1d6; border-radius: 8px;
+      padding: 6px 8px; min-height: 1.45em; max-height: 40vh; box-sizing: content-box; color: inherit; background: #fff; }
+    .foot-hint { font-size: 11px; color: #8e8e93; }
+    .min .body, .min .foot { display: none; }
     @media (prefers-color-scheme: dark) {
       .panel { background: #1c1c1e; color: #f2f2f7; border-color: #3a3a3c; }
-      .head { background: #2c2c2e; border-color: #3a3a3c; }
-      button, input { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; }
+      .head { background: #2c2c2e; border-color: #3a3a3c; } .foot { border-color: #3a3a3c; }
+      button, textarea { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; }
       button.primary { background: #f2f2f7; color: #1c1c1e; }
-      .status { color: #d1d1d6; } .heard { color: #aeaeb2; }
-      .r-again { background: #4a1f22; } .r-hard { background: #4a3a14; } .r-good { background: #173d24; } .r-easy { background: #172f4d; }
+      .status { color: #d1d1d6; } .heard, .correct { color: #aeaeb2; }
+      .r-again { background: #4a1f22; border-color: #7a2e33; } .r-hard { background: #4a3a14; border-color: #7a6020; }
+      .r-good { background: #173d24; border-color: #2a6a3e; } .r-easy { background: #172f4d; border-color: #2a5288; }
+      .rate-row .again { color: #ff8a80; } .rate-row .hard { color: #ffd166; } .rate-row .good { color: #7ee2a0; } .rate-row .easy { color: #8ab8ff; }
     }
   </style>
   <div class="panel">
@@ -562,16 +578,31 @@
       <div class="q-wrap" hidden><div class="label">Frage</div><div class="box q"></div></div>
       <div class="a-wrap" hidden><div class="label">Deine Antwort</div><div class="box a"></div></div>
       <div class="b-wrap" hidden><div class="label">Lösung</div><div class="box b"></div></div>
-      <div class="result" hidden><span class="rating"></span> – <span class="fb"></span></div>
-      <div class="row">
-        <input class="typed" placeholder="Antwort/Befehl tippen (Fallback)" />
-        <button class="send">↵</button>
+      <div class="result" hidden>
+        <div class="verdict"><span class="badge"></span><span class="correct"></span></div>
+        <div class="section s-reason"><div class="label">Warum diese Bewertung</div><div class="box reason"></div></div>
+        <div class="section s-improve"><div class="label">Das kannst du verbessern</div><div class="box improve"></div></div>
+        <details class="s-expl" open><summary>Erklärung</summary><div class="box expl"></div></details>
+        <div class="rate-row">
+          <button class="again" data-r="again">Again</button>
+          <button class="hard" data-r="hard">Hard</button>
+          <button class="good" data-r="good">Good</button>
+          <button class="easy" data-r="easy">Easy</button>
+        </div>
       </div>
       <div class="stats"></div>
+    </div>
+    <div class="foot">
+      <div class="row">
+        <textarea class="typed" rows="1" placeholder="Antwort tippen …"></textarea>
+        <button class="send" title="Abschicken (Enter)">↵</button>
+      </div>
+      <div class="foot-hint">Enter = abschicken · Shift+Enter = neue Zeile</div>
     </div>
   </div>`;
 
   const $ = (s) => shadow.querySelector(s);
+  const RATING_EN = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
   const ui = {
     setStatus: (t) => { $(".status").textContent = t; },
     setHeard: (t, interim) => { $(".heard").textContent = t ? (interim ? `${t} …` : `„${t}“`) : ""; },
@@ -583,8 +614,18 @@
       if (!r) { el.hidden = true; return; }
       el.hidden = false;
       el.className = `result r-${r.rating}`;
-      $(".rating").textContent = RATING_LABEL[r.rating];
-      $(".fb").textContent = r.feedback;
+      $(".badge").textContent = `${RATING_EN[r.rating]} · ${RATING_LABEL[r.rating]}`;
+      $(".correct").textContent = r.correct ? "✓ inhaltlich richtig" : "✗ noch nicht richtig";
+      const reason = r.reason || r.feedback || "";
+      $(".reason").textContent = reason;
+      $(".s-reason").hidden = !reason;
+      $(".improve").textContent = r.improve || "";
+      $(".s-improve").hidden = !r.improve;
+      $(".expl").textContent = r.explanation || "";
+      $(".s-expl").hidden = !r.explanation;
+      shadow.querySelectorAll(".rate-row button").forEach((b) => b.classList.toggle("suggested", b.dataset.r === r.rating));
+      // bring the verdict into view
+      requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "smooth" }));
     },
     refresh: () => {
       $(".dot").classList.toggle("on", listening);
@@ -593,6 +634,7 @@
       const s = session.stats;
       const total = s.again + s.hard + s.good + s.easy;
       $(".stats").textContent = total ? `Heute: ${total} Karten · Nochmal ${s.again} · Schwer ${s.hard} · Gut ${s.good} · Einfach ${s.easy}` : "";
+      $(".typed").placeholder = session.phase === "confirming" ? "Befehl tippen (z. B. okay, gut, erklären) …" : "Antwort tippen …";
     },
   };
 
@@ -600,16 +642,59 @@
   $(".start").addEventListener("click", () => (session.active ? pauseSession() : startSession()));
   $(".opts").addEventListener("click", () => chrome.runtime.sendMessage({ type: "openOptions" }));
   $(".min-btn").addEventListener("click", () => $(".panel").classList.toggle("min"));
+
+  // Rating buttons in the verdict box.
+  shadow.querySelectorAll(".rate-row button").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (["confirming", "grading"].includes(session.phase) || pageState() === "answer") applyRating(b.dataset.r, b.dataset.r !== session.lastResult?.rating);
+    }));
+
+  // Reading the verdict (scrolling, clicking into it) pauses the countdown so
+  // there is time to learn from it.
+  const holdCountdown = () => {
+    if (session.phase === "confirming" && session.confirmTimer) {
+      cancelAutoConfirm();
+      ui.setStatus("Countdown angehalten – wähle eine Bewertung oder sag „okay“.");
+    }
+  };
+  $(".body").addEventListener("wheel", holdCountdown, { passive: true });
+  $(".body").addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".rate-row")) holdCountdown(); });
+
+  // Auto-growing answer field.
+  const typed = $(".typed");
+  const autoGrow = () => {
+    typed.style.height = "auto";
+    typed.style.height = `${typed.scrollHeight - 12}px`; // minus vertical padding (content-box)
+    typed.style.overflowY = typed.scrollHeight > window.innerHeight * 0.4 ? "auto" : "hidden";
+  };
+  typed.addEventListener("input", () => {
+    autoGrow();
+    // While typing an answer, don't let a spoken fragment auto-submit.
+    if (session.phase === "asking") clearTimeout(session.answerTimer);
+    holdCountdown();
+  });
+  typed.addEventListener("focus", holdCountdown);
   const sendTyped = () => {
-    const v = $(".typed").value.trim();
-    $(".typed").value = "";
+    const v = typed.value.trim();
+    typed.value = "";
+    autoGrow();
     if (!v) return;
+    if (session.phase === "asking") {
+      // Typed text is always an answer (plus anything already spoken).
+      session.answerParts.push(v);
+      ui.setAnswer(session.answerParts.join(" "));
+      clearTimeout(session.answerTimer);
+      submitAnswer();
+      return;
+    }
     onUtterance(v);
-    if (session.phase === "asking") { clearTimeout(session.answerTimer); submitAnswer(); }
   };
   $(".send").addEventListener("click", sendTyped);
-  $(".typed").addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") sendTyped(); });
-  $(".typed").addEventListener("keyup", (e) => e.stopPropagation());
+  // Keep keystrokes away from AnkiWeb's own shortcuts (space, 1–4).
+  for (const ev of ["keydown", "keyup", "keypress"]) typed.addEventListener(ev, (e) => e.stopPropagation());
+  typed.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendTyped(); }
+  });
 
   // ------------------------------------------------------------------- init
   async function loadSettings() {

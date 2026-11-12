@@ -29,10 +29,12 @@ const GRADE_SCHEMA = {
   properties: {
     rating: { type: "string", enum: ["again", "hard", "good", "easy"] },
     correct: { type: "boolean" },
+    reason: { type: "string" },
+    improve: { type: "string" },
     feedback: { type: "string" },
     explanation: { type: "string" },
   },
-  required: ["rating", "correct", "feedback", "explanation"],
+  required: ["rating", "correct", "reason", "improve", "feedback", "explanation"],
   additionalProperties: false,
 };
 
@@ -47,6 +49,8 @@ Vergleiche die gesprochene Antwort inhaltlich mit der Rückseite und wähle gena
 Die Bedenkzeit (Sekunden bis zur Antwort) ist ein Zusatzsignal: Sehr lange Bedenkzeit spricht eher für "hard" als für "easy".
 Verlange nicht den exakten Wortlaut der Rückseite; die Bedeutung zählt. Enthält die Rückseite mehrere Punkte, prüfe, wie viele genannt wurden.
 
+"reason": 1–3 Sätze, warum du genau diese Bewertung gewählt hast: Was war richtig, was fehlte oder war falsch – konkret auf die Antwort bezogen (z. B. „2 von 3 Punkten genannt, X fehlt“).
+"improve": konkrete Hinweise, was die Person beim nächsten Mal besser machen oder sich merken soll (fehlende Begriffe, genauere Formulierung, Eselsbrücke). Bei "easy" kurz bestätigen, was gut war. Mehrere Hinweise als einzelne Zeilen, die mit "• " beginnen.
 "feedback": ein bis zwei kurze Sätze zum Vorlesen (höchstens ca. 30 Wörter), direkt an die Person gerichtet, in der Sprache der Karte. Bei Fehlern: sag, was gefehlt hat oder falsch war. Keine Aufzählungen, kein Markdown.
 "explanation": eine etwas ausführlichere Erklärung (3–6 Sätze), die beim Verstehen hilft – wird nur auf Nachfrage vorgelesen.`;
 
@@ -73,7 +77,7 @@ function parseGrade(text) {
   if (!m) throw new Error("Claude hat kein JSON geliefert.");
   const r = JSON.parse(m[0]);
   if (!["again", "hard", "good", "easy"].includes(r.rating)) throw new Error("Ungültige Bewertung von Claude.");
-  return { correct: r.rating === "good" || r.rating === "easy", feedback: "", explanation: "", ...r };
+  return { correct: r.rating === "good" || r.rating === "easy", reason: "", improve: "", feedback: "", explanation: "", ...r };
 }
 
 async function grade({ front, back, answer, seconds }) {
@@ -83,7 +87,7 @@ async function grade({ front, back, answer, seconds }) {
   }
   const client = makeClient(settings);
 
-  const userContent = `VORDERSEITE:\n${front}\n\nRÜCKSEITE (Musterlösung):\n${back}\n\nGESPROCHENE ANTWORT:\n${answer || "(keine Antwort)"}\n\nBEDENKZEIT: ${Math.round(seconds)} Sekunden\n\nAntworte ausschließlich mit einem JSON-Objekt ohne Markdown: {\"rating\": \"again\" | \"hard\" | \"good\" | \"easy\", \"correct\": true | false, \"feedback\": \"…\", \"explanation\": \"…\"}. rating muss genau eines der vier englischen Wörter sein.`;
+  const userContent = `VORDERSEITE:\n${front}\n\nRÜCKSEITE (Musterlösung):\n${back}\n\nGESPROCHENE ANTWORT:\n${answer || "(keine Antwort)"}\n\nBEDENKZEIT: ${Math.round(seconds)} Sekunden\n\nAntworte ausschließlich mit einem JSON-Objekt ohne Markdown: {\"rating\": \"again\" | \"hard\" | \"good\" | \"easy\", \"correct\": true | false, \"reason\": \"…\", \"improve\": \"…\", \"feedback\": \"…\", \"explanation\": \"…\"}. rating muss genau eines der vier englischen Wörter sein.`;
 
   const outputConfig = { format: { type: "json_schema", schema: GRADE_SCHEMA } };
   if (supportsEffort(settings.model)) outputConfig.effort = settings.effort;
