@@ -12,8 +12,14 @@
     .check { display: flex; align-items: center; font-weight: 400; }
     .hint { color: #6e6e73; font-size: 13px; }
     button { font: inherit; margin-top: 20px; padding: 8px 18px; border-radius: 8px; border: 0; background: #1d1d1f; color: #fff; cursor: pointer; }
-    #saved { margin-left: 10px; color: #248a3d; }
-    @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input, select { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } button { background: #f2f2f7; color: #1c1c1e; } }
+    #saved, #mdSaved { margin-left: 10px; color: #248a3d; }
+    h2 { font-size: 18px; margin-top: 40px; }
+    textarea#claudeMd { width: 100%; box-sizing: border-box; min-height: 320px; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px; border: 1px solid #c7c7cc; border-radius: 8px; }
+    .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .btn-row button, .file-btn { margin-top: 0; }
+    .secondary { background: transparent; color: inherit; border: 1px solid #c7c7cc; }
+    .file-btn { font: inherit; padding: 8px 18px; border-radius: 8px; cursor: pointer; display: inline-block; font-weight: 400; }
+    @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input, select, textarea#claudeMd { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } button { background: #f2f2f7; color: #1c1c1e; } }
   </style>
 </head>
 <body>
@@ -72,6 +78,16 @@
   <label class="check"><input id="readAnswer" type="checkbox" />Bei falscher Antwort die Lösung vorlesen</label>
 
   <button id="save">Speichern</button><span id="saved"></span>
+
+  <h2>Gelernte Regeln (CLAUDE.md)</h2>
+  <p class="hint">Hier landet dein Feedback. Sag nach einer Bewertung „Merk dir: …“ oder tipp den Hinweis ins Feld im Panel. Claude formuliert daraus eine Regel und hält sich bei späteren Bewertungen daran. Du kannst die Regeln hier auch selbst bearbeiten.</p>
+  <textarea id="claudeMd" spellcheck="false"></textarea>
+  <div class="btn-row">
+    <button id="saveMd" type="button">Regeln speichern</button>
+    <button id="exportMd" type="button" class="secondary">Als CLAUDE.md exportieren</button>
+    <label class="secondary file-btn">CLAUDE.md importieren<input id="importMd" type="file" accept=".md,text/markdown,text/plain" hidden /></label>
+    <span id="mdSaved"></span>
+  </div>
   <script src="options.js"></script>
 </body>
 </html>

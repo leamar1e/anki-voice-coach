@@ -289,6 +289,45 @@
     stats: { again: 0, hard: 0, good: 0, easy: 0 },
   };
 
+  const FEEDBACK_RE = /^\s*(?:hey |ok )?(?:claude[, ]+)?(?:merk(?:e)? dir|notiz|feedback|lerne?|regel|hinweis|korrektur)\s*[:,-]?\s+(.{3,})$/i;
+  function matchFeedback(text) {
+    const m = String(text).match(FEEDBACK_RE);
+    return m ? m[1].trim() : null;
+  }
+
+  async function teach(feedbackText) {
+    cancelAutoConfirm();
+    clearTimeout(session.answerTimer);
+    const previous = session.lastResult;
+    session.phase = "learning";
+    ui.refresh();
+    ui.setStatus("Claude merkt sich dein Feedback und bewertet neu …");
+    try {
+      const res = await chrome.runtime.sendMessage({
+        type: "learn",
+        payload: {
+          front: session.front, back: session.back,
+          answer: session.answerParts.join(" ").trim(),
+          seconds: (session.answeredAt || Date.now()) - session.shownAt > 0 ? ((session.answeredAt || Date.now()) - session.shownAt) / 1000 : 0,
+          feedback: feedbackText, previous,
+        },
+      });
+      if (!res?.ok) throw new Error(res?.error || "Unbekannter Fehler");
+      session.lastResult = res.result;
+      session.phase = "confirming";
+      ui.setResult(res.result);
+      ui.setLearned(res.learned);
+      ui.refresh();
+      const changed = previous?.rating !== res.result.rating;
+      ui.setStatus(`Regel gespeichert. Neue Bewertung: ${RATING_LABEL[res.result.rating]} – sag „okay“ oder wähle selbst.`);
+      await speak(`${res.learned.ack} ${changed ? `Neue Bewertung: ${RATING_LABEL[res.result.rating]}.` : `Bewertung bleibt ${RATING_LABEL[res.result.rating]}.`}`);
+    } catch (err) {
+      session.phase = "confirming";
+      ui.refresh();
+      ui.setStatus(`Feedback konnte nicht gespeichert werden: ${err.message}`);
+    }
+  }
+
   function onUtterance(text) {
     if (!text) return;
     ui.setHeard(text, false);
@@ -297,6 +336,9 @@
     // answer, so only navigation commands count as commands then.
     const ASKING_COMMANDS = ["start", "pause", "repeat", "reveal", "help", "settings"];
     if (cmd && (session.phase !== "asking" || ASKING_COMMANDS.includes(cmd))) return runCommand(cmd);
+    // "Merk dir: …" / "Feedback: …" after a verdict teaches Claude a rule.
+    const fb = matchFeedback(text);
+    if (fb && session.phase === "confirming" && session.lastResult) return teach(fb);
     if (!session.active) return; // ignore chatter until the session is started
     if (session.phase === "asking") {
       // Collect the answer; finish after a short silence so longer answers can
@@ -319,7 +361,7 @@
     switch (cmd) {
       case "start": return startSession();
       case "pause": return pauseSession();
-      case "help": return speak("Sag einfach deine Antwort. Befehle: vorlesen, ich weiß nicht, erklären, okay, nein, nochmal, schwer, gut, einfach, Pause und Start.");
+      case "help": return speak("Sag einfach deine Antwort. Befehle: vorlesen, ich weiß nicht, erklären, okay, nein, nochmal, schwer, gut, einfach, Pause und Start. Nach einer Bewertung kannst du mit merk dir, gefolgt von deinem Hinweis, Claude eine Regel beibringen.");
       case "settings": chrome.runtime.sendMessage({ type: "openOptions" }); return;
       case "repeat":
         if (session.front) return speak(session.front);
@@ -428,7 +470,8 @@
     session.phase = "grading";
     ui.refresh();
     const answer = session.answerParts.join(" ").trim();
-    const seconds = (Date.now() - session.shownAt) / 1000;
+    session.answeredAt = Date.now();
+    const seconds = (session.answeredAt - session.shownAt) / 1000;
     try {
       ui.setStatus("Decke die Antwort auf …");
       session.back = await revealAnswer();
@@ -546,6 +589,8 @@
     .rate-row button.suggested { font-weight: 700; outline: 2px solid currentColor; outline-offset: -2px; }
     .rate-row .again { color: #b42318; } .rate-row .hard { color: #9a6700; } .rate-row .good { color: #1a7f37; } .rate-row .easy { color: #0b5cad; }
     .stats { font-size: 12px; color: #8e8e93; }
+    .rules-note { font-size: 12px; color: #636366; }
+    .s-learned .box { font-weight: 600; }
     .foot { flex: none; border-top: 1px solid #e5e5ea; padding: 8px 12px; display: grid; gap: 4px; }
     .row { display: flex; gap: 6px; align-items: flex-end; }
     textarea { font: inherit; flex: 1; min-width: 0; resize: none; overflow-y: hidden; border: 1px solid #d1d1d6; border-radius: 8px;
@@ -582,6 +627,8 @@
         <div class="verdict"><span class="badge"></span><span class="correct"></span></div>
         <div class="section s-reason"><div class="label">Warum diese Bewertung</div><div class="box reason"></div></div>
         <div class="section s-improve"><div class="label">Das kannst du verbessern</div><div class="box improve"></div></div>
+        <div class="section s-learned" hidden><div class="label">Neu gemerkt (CLAUDE.md)</div><div class="box learned"></div></div>
+        <div class="section s-rules" hidden><div class="box rules-note"></div></div>
         <details class="s-expl" open><summary>Erklärung</summary><div class="box expl"></div></details>
         <div class="rate-row">
           <button class="again" data-r="again">Again</button>
@@ -609,7 +656,14 @@
     showCard: (front) => { $(".q").textContent = front; $(".q-wrap").hidden = !front; $(".b-wrap").hidden = true; },
     showBack: (back) => { $(".b").textContent = back; $(".b-wrap").hidden = !back; },
     setAnswer: (a) => { $(".a").textContent = a; $(".a-wrap").hidden = !a; },
+    setLearned: (l) => {
+      $(".s-learned").hidden = !l;
+      if (l) $(".learned").textContent = `${l.scope === "global" ? "Für alle Karten" : "Für diese Karte"}: ${l.rule}`;
+    },
     setResult: (r) => {
+      ui.setLearned(null);
+      $(".s-rules").hidden = !r?.rulesApplied;
+      if (r?.rulesApplied) $(".rules-note").textContent = `📝 ${r.rulesApplied} gemerkte Regel${r.rulesApplied > 1 ? "n" : ""} berücksichtigt`;
       const el = $(".result");
       if (!r) { el.hidden = true; return; }
       el.hidden = false;
@@ -634,7 +688,7 @@
       const s = session.stats;
       const total = s.again + s.hard + s.good + s.easy;
       $(".stats").textContent = total ? `Heute: ${total} Karten · Nochmal ${s.again} · Schwer ${s.hard} · Gut ${s.good} · Einfach ${s.easy}` : "";
-      $(".typed").placeholder = session.phase === "confirming" ? "Befehl tippen (z. B. okay, gut, erklären) …" : "Antwort tippen …";
+      $(".typed").placeholder = session.phase === "confirming" ? "Feedback an Claude (z. B. „Jahreszahl muss ich nicht wissen“) oder Befehl …" : "Antwort tippen …";
     },
   };
 
@@ -685,6 +739,10 @@
       ui.setAnswer(session.answerParts.join(" "));
       clearTimeout(session.answerTimer);
       submitAnswer();
+      return;
+    }
+    if (session.phase === "confirming" && session.lastResult && !matchCommand(v)) {
+      teach(matchFeedback(v) || v);
       return;
     }
     onUtterance(v);

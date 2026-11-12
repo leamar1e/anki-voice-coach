@@ -94,3 +94,31 @@ $("testKey").addEventListener("click", async () => {
   const res = await chrome.runtime.sendMessage({ type: "testKey", settings: readForm() });
   $("testResult").textContent = res?.ok ? "✓ Verbindung und Modell funktionieren." : "✗ " + (res?.error || "Unbekannter Fehler");
 });
+
+// ---- CLAUDE.md
+chrome.runtime.sendMessage({ type: "getClaudeMd" }).then((r) => { $("claudeMd").value = r?.md || ""; });
+const flash = (t) => { $("mdSaved").textContent = t; setTimeout(() => ($("mdSaved").textContent = ""), 2500); };
+$("saveMd").addEventListener("click", async () => {
+  await chrome.storage.local.set({ claudeMd: $("claudeMd").value });
+  flash("Gespeichert ✓");
+});
+$("exportMd").addEventListener("click", () => {
+  const blob = new Blob([$("claudeMd").value], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "CLAUDE.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("importMd").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  $("claudeMd").value = await file.text();
+  await chrome.storage.local.set({ claudeMd: $("claudeMd").value });
+  flash("Importiert ✓");
+  e.target.value = "";
+});
+// Rules learned while this page is open show up live.
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.claudeMd && document.activeElement !== $("claudeMd")) $("claudeMd").value = changes.claudeMd.newValue || "";
+});

@@ -68,6 +68,18 @@ Nach jeder Karte zeigt das Panel:
 
 Sobald du im Panel scrollst, hineinklickst oder tippst, wird der Countdown für die automatische Übernahme angehalten. So hast du Zeit, die Bewertung in Ruhe zu lesen.
 
+### Claude lernt mit (CLAUDE.md)
+
+Manche Karten musst du nicht wortwörtlich können. Wenn dir eine Bewertung zu streng ist, sag nach der Bewertung zum Beispiel
+
+> „Merk dir: Die Jahreszahl muss ich nicht wissen.“
+
+Du kannst den Hinweis auch einfach ins Textfeld tippen. Statt „Merk dir“ gehen auch „Feedback:“, „Notiz:“ oder „Regel:“. Claude formuliert daraus eine eindeutige Regel, speichert sie in der **CLAUDE.md** und bewertet die Karte sofort neu.
+- Regeln gelten normalerweise nur für **diese Karte**.
+- Sagst du „generell“, „immer“ oder „bei allen Karten“, wird daraus eine **allgemeine Regel**.
+
+Die CLAUDE.md findest du in den Einstellungen unter „Gelernte Regeln“. Dort kannst du sie bearbeiten, als Datei exportieren (zum Sichern oder auf einen anderen Rechner mitnehmen) und wieder importieren.
+
 ### So bewertet Claude
 
 - **Again**: falsch, Kernaussage fehlt oder „weiß nicht“

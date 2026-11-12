@@ -55,6 +55,11 @@
         onMessage: { addListener() {} },
         async sendMessage(msg) {
           if (msg.type === "getSettings") return { apiKey: "set", lang: "de-DE", autoConfirmSeconds: 3, readQuestion: false, speakFeedback: false, readAnswer: false, speechRate: 1 };
+          if (msg.type === "learn") {
+            window.lastLearn = msg.payload;
+            return { ok: true, learned: { scope: "card", rule: "Regel aus: " + msg.payload.feedback, ack: "Gemerkt." },
+              result: { rating: "good", correct: true, reason: "Laut Bewertungsregel reicht das.", improve: "", feedback: "Passt.", explanation: "", rulesApplied: 1 } };
+          }
           if (msg.type === "grade") {
             window.lastGradeRequest = msg.payload;
             const ok = msg.payload.answer.toLowerCase().includes(msg.payload.back.toLowerCase().split(",")[0].toLowerCase());
