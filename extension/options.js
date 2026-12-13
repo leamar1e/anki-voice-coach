@@ -95,7 +95,7 @@ $("testKey").addEventListener("click", async () => {
   $("testResult").textContent = res?.ok ? "✓ Verbindung und Modell funktionieren." : "✗ " + (res?.error || "Unbekannter Fehler");
 });
 
-// ---- CLAUDE.md
+
 chrome.runtime.sendMessage({ type: "getClaudeMd" }).then((r) => { $("claudeMd").value = r?.md || ""; });
 const flash = (t) => { $("mdSaved").textContent = t; setTimeout(() => ($("mdSaved").textContent = ""), 2500); };
 $("saveMd").addEventListener("click", async () => {
@@ -118,7 +118,7 @@ $("importMd").addEventListener("change", async (e) => {
   flash("Importiert ✓");
   e.target.value = "";
 });
-// Rules learned while this page is open show up live.
+// Rules learned while this page is open appear without a reload.
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.claudeMd && document.activeElement !== $("claudeMd")) $("claudeMd").value = changes.claudeMd.newValue || "";
 });

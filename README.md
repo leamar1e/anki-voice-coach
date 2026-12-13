@@ -1,121 +1,120 @@
 # Anki Voice Coach
 
-Lerne deine **AnkiWeb**-Karteikarten komplett per Stimme. Die Erweiterung liest dir die Frage vor und hört deine Antwort. **Claude** vergleicht sie mit der Rückseite und bewertet automatisch mit **Again / Hard / Good / Easy**. Die Bewertung wird direkt in AnkiWeb eingetragen und landet so wie gewohnt in deiner Sammlung.
+Eine Chrome-Erweiterung, mit der du deine AnkiWeb-Karten per Stimme lernst. Sie liest dir die Frage vor und hört deine Antwort. Claude vergleicht sie mit der Rückseite und bewertet mit Again, Hard, Good oder Easy. Die Erweiterung klickt dann den passenden Knopf in AnkiWeb, also landet die Bewertung ganz normal in deiner Sammlung.
 
-## Warum eine Chrome-Erweiterung?
+## Warum eine Erweiterung und keine eigene App
 
-AnkiWeb hat keine öffentliche API, und AnkiConnect funktioniert nur mit der Desktop-App. Die Erweiterung klinkt sich deshalb direkt in die AnkiWeb-Lernseite (`ankiuser.net/study`) ein. Sie liest die Karte aus dem Bildschirm, deckt die Antwort auf und klickt den passenden Bewertungsknopf, genau wie du es sonst tun würdest. Dein Lernfortschritt bleibt also in Anki.
+AnkiWeb hat keine öffentliche API, und AnkiConnect läuft nur mit der Desktop-App. Die Erweiterung arbeitet deshalb direkt auf der Lernseite `ankiuser.net/study`. Sie liest die Karte aus der Seite, deckt die Antwort auf und klickt den Bewertungsknopf, so wie du es sonst mit der Maus tust.
 
 ## Installation
 
-1. Repo klonen (oder als ZIP herunterladen und entpacken).
-2. Chrome öffnen → `chrome://extensions` → oben rechts **Entwicklermodus** einschalten.
-3. **Entpackte Erweiterung laden** → den Ordner `extension/` auswählen.
-4. Auf das Erweiterungs-Symbol klicken → Einstellungen öffnen → **Claude-API-Key** eintragen (von [console.anthropic.com](https://console.anthropic.com) → API Keys) → Speichern.
+1. Repo klonen oder als ZIP herunterladen.
+2. In Chrome `chrome://extensions` öffnen und oben rechts den Entwicklermodus einschalten.
+3. „Entpackte Erweiterung laden“ und den Ordner `extension/` auswählen.
+4. Auf das Erweiterungs-Symbol klicken. Außerhalb von AnkiWeb öffnen sich die Einstellungen. Dort Verbindung und Key eintragen und speichern.
 
-Das gebaute `extension/background.js` ist im Repo enthalten. `npm` brauchst du nur, wenn du `src/background.js` änderst:
+Das gebaute `extension/background.js` liegt im Repo. `npm` brauchst du nur, wenn du `src/background.js` änderst:
 
 ```bash
 npm install && npm run build
 ```
 
-### Lokaler Proxy (z. B. Hai Proxy)
+### Verbindung zu Claude
 
-Statt eines eigenen Anthropic-API-Keys kannst du einen lokalen Gateway nutzen, wie ihn auch Claude Code verwendet:
+Es gibt zwei Wege:
 
-1. In den Einstellungen bei **Verbindung** die Option „Lokaler Proxy“ wählen.
-2. Als **Proxy-Adresse** `http://localhost:6655/anthropic` eintragen (entspricht `ANTHROPIC_BASE_URL` in Claude Code).
-3. Als **Proxy-Token** denselben Wert wie `ANTHROPIC_AUTH_TOKEN` eintragen. Er wird als `Authorization: Bearer …` gesendet.
-4. Ein Modell wählen (Sonnet 4.6 ist empfohlen), auf **Verbindung testen** klicken und speichern.
+- Anthropic direkt: ein API-Key von [console.anthropic.com](https://console.anthropic.com) (beginnt mit `sk-ant-api…`). Ein Claude-Pro-Abo enthält keinen API-Zugang.
+- Lokaler Proxy: ein Gateway auf deinem Rechner, wie ihn auch Claude Code nutzen kann. Als Adresse trägst du den Wert von `ANTHROPIC_BASE_URL` ein (zum Beispiel `http://localhost:6655/anthropic`), als Token den von `ANTHROPIC_AUTH_TOKEN`. Der Token geht als `Authorization: Bearer …` an den Proxy.
+
+„Verbindung testen“ prüft Adresse, Key und Modell, bevor du speicherst.
 
 ## Benutzung
 
-1. In AnkiWeb einloggen und einen Stapel zum Lernen öffnen (`ankiuser.net/study`).
-2. Unten rechts erscheint das **Voice-Coach-Panel**. Klicke einmal auf **Start**, damit Chrome nach dem Mikrofon fragt, und erlaube den Zugriff.
-3. Ab dann geht alles per Stimme.
+1. In AnkiWeb einloggen und einen Stapel zum Lernen öffnen.
+2. Auf das Erweiterungs-Symbol klicken oder Alt+Shift+V drücken. Unten rechts erscheint das Panel, Chrome fragt nach dem Mikrofon.
+3. Ab dann reicht die Stimme.
 
 ### Sprachbefehle
 
 | Du sagst | Was passiert |
 |---|---|
-| *deine Antwort* | Wird nach ca. 1,5 s Pause abgeschickt, Antwort aufgedeckt, Claude bewertet |
-| „Start“ / „Los“ | Lernsitzung starten / fortsetzen |
-| „Pause“ / „Stopp“ | Sitzung anhalten (das Mikro hört weiter auf „Start“) |
-| „Vorlesen“ / „Wiederholen“ | Frage nochmal vorlesen |
-| „Ich weiß nicht“ / „Keine Ahnung“ / „Aufdecken“ | Lösung zeigen und vorlesen, Bewertung „Nochmal“ |
-| „Erklären“ / „Warum?“ | Claude erklärt die Lösung ausführlicher |
-| „Lösung vorlesen“ / „Rückseite“ | Rückseite vorlesen |
-| „Okay“ / „Ja“ / „Weiter“ | Claudes Bewertung sofort übernehmen |
-| „Nein“ / „Korrektur“ | Automatische Übernahme stoppen |
-| „Nochmal“ / „Schwer“ / „Gut“ / „Einfach“ (auch „Bewerte gut“) | Bewertung selbst festlegen (überschreibt Claude) |
+| deine Antwort | Nach einer Sprechpause (Standard 2,5 s, einstellbar) deckt die Erweiterung die Lösung auf und Claude bewertet |
+| „Start“, „Los“ | Lernsitzung starten oder fortsetzen |
+| „Pause“, „Stopp“ | Sitzung anhalten, das Mikro hört weiter auf „Start“ |
+| „Vorlesen“, „Wiederholen“ | Frage nochmal vorlesen |
+| „Ich weiß nicht“, „Keine Ahnung“, „Aufdecken“ | Lösung zeigen und vorlesen, Bewertung „Nochmal“ |
+| „Erklären“, „Warum?“ | Claude erklärt die Lösung ausführlicher |
+| „Lösung vorlesen“, „Rückseite“ | Rückseite vorlesen |
+| „Okay“, „Ja“, „Weiter“ | Claudes Bewertung übernehmen |
+| „Nein“, „Korrektur“ | Automatische Übernahme stoppen |
+| „Nochmal“, „Schwer“, „Gut“, „Einfach“ (auch „Bewerte gut“) | Selbst bewerten |
+| „Merk dir: …“ | Claude eine Bewertungsregel beibringen, siehe unten |
 | „Hilfe“ | Befehle vorlesen |
 | „Einstellungen“ | Einstellungen öffnen |
 
-Während du antwortest, zählen Wörter wie „ja“ oder „gut“ als **Antwort**, nicht als Befehl. Nach Claudes Bewertung wird sie nach einigen Sekunden (einstellbar) automatisch übernommen, sofern du nicht widersprichst.
+Solange die Erweiterung auf deine Antwort wartet, zählen „ja“ oder „gut“ als Antwort und nicht als Befehl. Claudes Bewertung wird nach ein paar Sekunden (einstellbar) übernommen, wenn du nicht widersprichst.
 
 ### Tippen statt sprechen
 
-Unten im Panel kannst du deine Antwort auch eintippen. Das Feld wächst mit deinem Text mit. **Enter** schickt ab, **Shift+Enter** macht eine neue Zeile. Tastendrücke im Feld gehen nicht an AnkiWeb weiter.
+Unten im Panel kannst du die Antwort auch eintippen. Das Feld wächst mit dem Text. Enter schickt ab, Shift+Enter macht eine neue Zeile. Tastendrücke im Feld erreichen AnkiWeb nicht, du bewertest also nicht aus Versehen mit Leertaste oder 1–4.
 
-### Schriftliche Bewertung
+### Was nach jeder Karte im Panel steht
 
-Nach jeder Karte zeigt das Panel:
-- die Bewertung (z. B. **Good · Gut**) und ob die Antwort inhaltlich richtig war
-- **Warum diese Bewertung**: was richtig war und was gefehlt hat
-- **Das kannst du verbessern**: konkrete Tipps zum Merken
-- **Erklärung**: Hintergrund zur Lösung
-- vier Knöpfe **Again / Hard / Good / Easy**. Claudes Vorschlag ist hervorgehoben, ein Klick legt die Bewertung fest.
+- die Bewertung, etwa „Good · Gut“, und ob die Antwort inhaltlich stimmt
+- warum Claude so bewertet hat: was richtig war, was gefehlt hat
+- was du beim nächsten Mal besser machen kannst
+- eine kurze Erklärung zur Lösung
+- die Knöpfe Again, Hard, Good und Easy. Claudes Vorschlag ist markiert, ein Klick bewertet.
 
-Sobald du im Panel scrollst, hineinklickst oder tippst, wird der Countdown für die automatische Übernahme angehalten. So hast du Zeit, die Bewertung in Ruhe zu lesen.
+Sobald du im Panel scrollst, klickst oder tippst, hält der Countdown an. Dann hast du Zeit zum Lesen.
 
 ### Claude lernt mit (CLAUDE.md)
 
-Manche Karten musst du nicht wortwörtlich können. Wenn dir eine Bewertung zu streng ist, sag nach der Bewertung zum Beispiel
+Manche Karten musst du nicht wortwörtlich können. Ist dir eine Bewertung zu streng, sag danach zum Beispiel „Merk dir: Die Jahreszahl muss ich nicht wissen.“ Statt „Merk dir“ gehen auch „Feedback“, „Notiz“ oder „Regel“. Getippt brauchst du gar kein Stichwort.
 
-> „Merk dir: Die Jahreszahl muss ich nicht wissen.“
+Claude macht daraus eine Regel, schreibt sie in die CLAUDE.md und bewertet die Karte sofort neu. Eine Regel gilt nur für diese Karte, außer du sagst „generell“, „immer“ oder „bei allen Karten“.
 
-Du kannst den Hinweis auch einfach ins Textfeld tippen. Statt „Merk dir“ gehen auch „Feedback:“, „Notiz:“ oder „Regel:“. Claude formuliert daraus eine eindeutige Regel, speichert sie in der **CLAUDE.md** und bewertet die Karte sofort neu.
-- Regeln gelten normalerweise nur für **diese Karte**.
-- Sagst du „generell“, „immer“ oder „bei allen Karten“, wird daraus eine **allgemeine Regel**.
+Die CLAUDE.md steht in den Einstellungen unter „Gelernte Regeln“. Du kannst sie dort bearbeiten, als Datei exportieren und wieder importieren.
 
-Die CLAUDE.md findest du in den Einstellungen unter „Gelernte Regeln“. Dort kannst du sie bearbeiten, als Datei exportieren (zum Sichern oder auf einen anderen Rechner mitnehmen) und wieder importieren.
+### Wie Claude bewertet
 
-### So bewertet Claude
+- Again: falsch, Kernaussage fehlt oder „weiß nicht“
+- Hard: teilweise richtig, deutliche Lücken oder sehr lange Bedenkzeit
+- Good: inhaltlich richtig, höchstens Kleinigkeiten fehlen
+- Easy: vollständig, genau und zügig
 
-- **Again**: falsch, Kernaussage fehlt oder „weiß nicht“
-- **Hard**: teilweise richtig, wesentliche Lücken oder sehr lange Bedenkzeit
-- **Good**: inhaltlich richtig, Kleinigkeiten fehlen höchstens
-- **Easy**: vollständig, präzise und zügig
-
-Erkennungsfehler der Spracherkennung (gleich klingende Wörter, Fachbegriffe) werden toleriert, es zählt die Bedeutung.
+Fehler der Spracherkennung, etwa falsch erkannte Fachbegriffe, zählen nicht. Es geht um die Bedeutung.
 
 ## Einstellungen
 
-- **Modell**: Claude Opus 5.5 (Standard, beste Bewertung), Sonnet 5.5 oder Haiku 5.5 (schneller und günstiger)
-- **Denk-Aufwand**: niedrig ist für Karteikarten meist ausreichend und am schnellsten
-- **Sprache**: für Spracherkennung und Vorlesen (Deutsch, Englisch, Spanisch, …)
-- Auto-Übernahme in Sekunden, Vorlese-Tempo, Frage, Feedback und Lösung vorlesen an/aus
+- Verbindung: Anthropic direkt oder lokaler Proxy
+- Modell: direkt Opus 5.5, Sonnet 5.5 oder Haiku 5.5, über den Proxy Sonnet 4.6, Opus 4.8 oder Haiku 4.5
+- Denk-Aufwand: „niedrig“ reicht für Karteikarten und antwortet am schnellsten
+- Sprache für Spracherkennung und Vorlesen
+- Sprechpause bis zum Abschicken, Auto-Übernahme, Vorlese-Tempo, was vorgelesen wird
 
 ## Datenschutz und Kosten
 
-- Der API-Key liegt nur lokal in `chrome.storage` der Erweiterung und wird nur an `api.anthropic.com` geschickt.
-- Pro Karte geht eine Anfrage mit Vorderseite, Rückseite und deiner transkribierten Antwort an Claude. Die Kosten laufen über dein Anthropic-Konto.
-- Die Spracherkennung nutzt die Web Speech API von Chrome. Dabei wird das Audio von Google verarbeitet.
+- Key oder Token liegen in `chrome.storage.local` der Erweiterung und gehen nur an die eingestellte Adresse.
+- Pro Karte schickt die Erweiterung Vorderseite, Rückseite, deine transkribierte Antwort und die passenden Regeln aus der CLAUDE.md an Claude. Feedback kostet einen zweiten Aufruf. Die Kosten laufen über dein Anthropic-Konto oder deinen Proxy.
+- Die Spracherkennung ist die Web Speech API von Chrome. Das Audio verarbeitet Google.
 
 ## Grenzen
 
-- Funktioniert in **Chrome** (und Edge). Firefox und Safari haben keine ausreichende Spracherkennung.
-- Bilder und Audio auf Karten sieht bzw. hört Claude nicht, nur der Text wird bewertet.
-- Die Erkennung der AnkiWeb-Knöpfe geht über deren Beschriftung (Deutsch oder Englisch), mit den Tasten Leertaste und 1–4 als Rückfall. Ändert AnkiWeb sein Layout stark, muss eventuell `extension/content.js` angepasst werden.
+- Läuft in Chrome und Edge. Firefox und Safari haben keine brauchbare Spracherkennung.
+- Claude sieht nur den Text der Karte, keine Bilder und kein Audio.
+- Die Sprachbefehle und Texte im Panel sind auf Deutsch, auch wenn du eine andere Sprache einstellst.
+- Die Erweiterung findet die AnkiWeb-Knöpfe über ihre Beschriftung (Deutsch oder Englisch), notfalls über Leertaste und 1–4. Baut AnkiWeb die Seite stark um, muss `extension/content.js` angepasst werden.
 
 ## Entwicklung
 
 - `extension/content.js`: Panel, Spracherkennung, Sprachbefehle, Steuerung der AnkiWeb-Seite
-- `src/background.js`: Claude-Aufruf (Anthropic TypeScript/JS SDK, strukturierte JSON-Ausgabe), wird nach `extension/background.js` gebündelt
-- `test/mock-ankiweb.html`: nachgebaute Lernseite mit Fake-Bewerter zum Testen ohne Account:
+- `src/background.js`: Aufrufe an Claude über das Anthropic JS SDK und die CLAUDE.md. esbuild bündelt die Datei nach `extension/background.js`.
+- `extension/options.*`: Einstellungsseite
+- `test/mock-ankiweb.html`: nachgebaute Lernseite mit Fake-Bewerter, zum Testen ohne Account
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Dann `http://localhost:8765/test/mock-ankiweb.html` öffnen. In der Konsole kann man mit `__avc.onUtterance("Paris")` Sprache simulieren.
+Dann `http://localhost:8765/test/mock-ankiweb.html` öffnen. In der Konsole simuliert `__avc.onUtterance("Paris")` gesprochene Sprache.

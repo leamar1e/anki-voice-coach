@@ -2,7 +2,7 @@
 // Bundled with esbuild into extension/background.js (npm run build).
 import Anthropic from "@anthropic-ai/sdk";
 
-export const DEFAULT_SETTINGS = {
+const DEFAULT_SETTINGS = {
   apiKey: "",
   // "direct" = api.anthropic.com with x-api-key; "proxy" = local gateway
   // (e.g. Hai Proxy) with Authorization: Bearer.
@@ -56,7 +56,8 @@ Verlange nicht den exakten Wortlaut der Rückseite; die Bedeutung zählt. Enthä
 
 function makeClient(settings, overrides = {}) {
   const s = { ...settings, ...overrides };
-  const opts = { dangerouslyAllowBrowser: true }; // key stays in this extension; never sent to AnkiWeb
+  // Runs in the extension's service worker; the key never reaches AnkiWeb.
+  const opts = { dangerouslyAllowBrowser: true };
   if (s.connection === "proxy") {
     opts.baseURL = (s.baseUrl || "").replace(/\/+$/, "");
     opts.authToken = s.apiKey;
@@ -71,7 +72,6 @@ function makeClient(settings, overrides = {}) {
 // Older models (Haiku 4.5, Sonnet 4.5 and earlier) reject output_config.effort.
 const supportsEffort = (model) => !/haiku-4|sonnet-4-5|sonnet-4-0|opus-4-[01]|claude-3/.test(model);
 
-// ------------------------------------------------------------ CLAUDE.md
 // Learned grading rules live in chrome.storage as one Markdown document
 // (shown, editable and exportable on the settings page). Layout:
 //   ## Allgemeine Regeln        -> bullet list, applies to every card
@@ -92,66 +92,64 @@ async function getClaudeMd() {
   return claudeMd || CLAUDE_MD_TEMPLATE;
 }
 
-// One line per card, used as the ### heading and for matching.
-export function cardTitle(front) {
+// The card's ### heading in CLAUDE.md, also used to find its rules again.
+function cardTitle(front) {
   return String(front || "").replace(/\s+/g, " ").trim().slice(0, 160);
 }
 
-function sectionRange(lines, startIdx) {
-  let end = lines.length;
+// Index of the first line after the section that starts at startIdx.
+function sectionEnd(lines, startIdx) {
   const level = lines[startIdx].match(/^#+/)[0].length;
   for (let i = startIdx + 1; i < lines.length; i++) {
     const m = lines[i].match(/^(#+)\s/);
-    if (m && m[1].length <= level) { end = i; break; }
+    if (m && m[1].length <= level) return i;
   }
-  return end;
+  return lines.length;
 }
 
-export function rulesForCard(md, front) {
+// Insert lines at the end of a section, before its trailing blank lines.
+function appendToSection(lines, startIdx, ...items) {
+  let end = sectionEnd(lines, startIdx);
+  while (end > startIdx + 1 && lines[end - 1].trim() === "") end--;
+  lines.splice(end, 0, ...items);
+}
+
+const isBullet = (line) => /^\s*[-*•]/.test(line);
+const isCardHeading = (line, title) => {
+  const m = line.match(/^###\s+(.*)$/);
+  return Boolean(m) && cardTitle(m[1]) === title;
+};
+
+function rulesForCard(md, front) {
   const lines = md.split("\n");
   const title = cardTitle(front);
-  const out = { global: [], card: [] };
-  lines.forEach((l, i) => {
-    if (/^##\s+Allgemeine Regeln/i.test(l)) {
-      out.global.push(...lines.slice(i + 1, sectionRange(lines, i)).filter((x) => /^\s*[-*•]/.test(x)));
-    }
-    const m = l.match(/^###\s+(.*)$/);
-    if (m && cardTitle(m[1]) === title) {
-      out.card.push(...lines.slice(i + 1, sectionRange(lines, i)).filter((x) => /^\s*[-*•]/.test(x)));
-    }
+  const bulletsOf = (i) => lines.slice(i + 1, sectionEnd(lines, i)).filter(isBullet);
+  const rules = { global: [], card: [] };
+  lines.forEach((line, i) => {
+    if (/^##\s+Allgemeine Regeln/i.test(line)) rules.global.push(...bulletsOf(i));
+    if (isCardHeading(line, title)) rules.card.push(...bulletsOf(i));
   });
-  return out;
+  return rules;
 }
 
-export function appendRule(md, scope, front, rule) {
+function appendRule(md, scope, front, rule) {
   const bullet = `- ${rule.replace(/\s+/g, " ").trim()}`;
-  let lines = md.split("\n");
+  const lines = md.split("\n");
   const find = (re) => lines.findIndex((l) => re.test(l));
   if (find(/^##\s+Allgemeine Regeln/i) < 0) lines.push("", "## Allgemeine Regeln", "");
   if (find(/^##\s+Karten-Regeln/i) < 0) lines.push("", "## Karten-Regeln", "");
+
   if (scope === "global") {
-    const i = find(/^##\s+Allgemeine Regeln/i);
-    let end = sectionRange(lines, i);
-    while (end > i + 1 && lines[end - 1].trim() === "") end--;
-    lines.splice(end, 0, bullet);
+    appendToSection(lines, find(/^##\s+Allgemeine Regeln/i), bullet);
   } else {
     const title = cardTitle(front);
-    let h = lines.findIndex((l) => { const m = l.match(/^###\s+(.*)$/); return m && cardTitle(m[1]) === title; });
-    if (h < 0) {
-      const k = find(/^##\s+Karten-Regeln/i);
-      let end = sectionRange(lines, k);
-      while (end > k + 1 && lines[end - 1].trim() === "") end--;
-      lines.splice(end, 0, "", `### ${title}`, bullet);
-    } else {
-      let end = sectionRange(lines, h);
-      while (end > h + 1 && lines[end - 1].trim() === "") end--;
-      lines.splice(end, 0, bullet);
-    }
+    const heading = lines.findIndex((l) => isCardHeading(l, title));
+    if (heading >= 0) appendToSection(lines, heading, bullet);
+    else appendToSection(lines, find(/^##\s+Karten-Regeln/i), "", `### ${title}`, bullet);
   }
   return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
-// ------------------------------------------------------------ Claude calls
 async function callClaudeJson(settings, { system, userContent, schema }) {
   if (!settings.apiKey) {
     throw new Error("Kein API-Key/Token hinterlegt. Öffne die Einstellungen der Erweiterung.");
@@ -167,7 +165,7 @@ async function callClaudeJson(settings, { system, userContent, schema }) {
     messages: [{ role: "user", content: userContent }],
   };
 
-  // Server-side refusal fallbacks: only on api.anthropic.com and only some models.
+  // Server-side refusal fallbacks exist only on api.anthropic.com and for these models.
   const supportsFallbacks = settings.connection !== "proxy"
     && ["claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5", "claude-opus-5"].includes(settings.model);
   let response;
@@ -176,7 +174,7 @@ async function callClaudeJson(settings, { system, userContent, schema }) {
       ? await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
       : await client.messages.create(params);
   } catch (err) {
-    // A gateway may not know output_config – retry with the prompt-only JSON instruction.
+    // Some gateways reject output_config; the prompt asks for JSON as well.
     if (!(err instanceof Anthropic.BadRequestError)) throw err;
     const { output_config: _drop, ...plain } = params;
     response = await client.messages.create(plain);
@@ -249,53 +247,49 @@ function describeError(err, settings) {
   return err?.message || String(err);
 }
 
+async function testConnection(settings) {
+  const client = makeClient(settings, { maxRetries: 0 });
+  await client.messages.create({ model: settings.model, max_tokens: 16, messages: [{ role: "user", content: "Sag nur: ok" }] });
+}
+
+async function handle(msg) {
+  switch (msg.type) {
+    case "grade":
+      return { ok: true, result: await grade(msg.payload) };
+    case "learn": {
+      const learned = await learn(msg.payload);
+      return { ok: true, learned, result: await grade(msg.payload) };
+    }
+    case "testKey": // uses the unsaved values from the settings form
+      await testConnection(msg.settings);
+      return { ok: true };
+    case "getClaudeMd":
+      return { md: await getClaudeMd() };
+    case "getSettings": {
+      const s = await getSettings();
+      return { ...s, apiKey: s.apiKey ? "set" : "" };
+    }
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "grade") {
-    getSettings().then((settings) =>
-      grade(msg.payload)
-        .then((result) => sendResponse({ ok: true, result }))
-        .catch((err) => sendResponse({ ok: false, error: describeError(err, settings) })));
-    return true; // async response
-  }
-  if (msg?.type === "learn") {
-    getSettings().then((settings) =>
-      learn(msg.payload)
-        .then(async (learned) => {
-          // Re-grade the same answer with the new rule in place.
-          const result = await grade(msg.payload);
-          sendResponse({ ok: true, learned, result });
-        })
-        .catch((err) => sendResponse({ ok: false, error: describeError(err, settings) })));
-    return true;
-  }
-  if (msg?.type === "getClaudeMd") {
-    getClaudeMd().then((md) => sendResponse({ md }));
-    return true;
-  }
-  if (msg?.type === "testKey") {
-    // Tests the values currently typed in the options page (not yet saved).
-    const s = { ...msg.settings };
-    const client = makeClient(s, { maxRetries: 0 });
-    client.messages.create({ model: s.model, max_tokens: 16, messages: [{ role: "user", content: "Sag nur: ok" }] })
-      .then(() => sendResponse({ ok: true }))
-      .catch((err) => sendResponse({ ok: false, error: describeError(err, s) }));
-    return true;
-  }
-  if (msg?.type === "getSettings") {
-    getSettings().then((s) => sendResponse({ ...s, apiKey: s.apiKey ? "set" : "" }));
-    return true;
-  }
-  if (msg?.type === "openOptions") {
+  if (msg.type === "openOptions") {
     chrome.runtime.openOptionsPage();
+    return false;
   }
-  return false;
+  handle(msg)
+    .then(sendResponse)
+    .catch(async (err) => {
+      const settings = msg.type === "testKey" ? msg.settings : await getSettings();
+      sendResponse({ ok: false, error: describeError(err, settings) });
+    });
+  return true; // keep the channel open for the async reply
 });
 
-// Toolbar icon: on an AnkiWeb tab show/start the coach (injecting the content
-// script if the tab was opened before the extension was installed);
-// everywhere else open the settings.
+// On AnkiWeb the icon starts/pauses the coach, elsewhere it opens the settings.
+// Tabs opened before the extension was installed have no content script yet.
 chrome.action.onClicked.addListener(async (tab) => {
-  const isAnki = /^https:\/\/(ankiuser\.net|ankiweb\.net)\//.test(tab?.url || "");
+  const isAnki = /^https:\/\/(ankiuser\.net|ankiweb\.net)\//.test(tab.url || "");
   if (!isAnki) {
     chrome.runtime.openOptionsPage();
     return;

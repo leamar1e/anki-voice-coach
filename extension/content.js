@@ -5,7 +5,6 @@
   if (window.__ankiVoiceCoachLoaded) return;
   window.__ankiVoiceCoachLoaded = true;
 
-  // ---------------------------------------------------------------- settings
   let settings = {
     lang: "de-DE",
     autoConfirmSeconds: 4,
@@ -21,7 +20,6 @@
   const RATING_LABEL = { again: "Nochmal", hard: "Schwer", good: "Gut", easy: "Einfach" };
   const RATING_KEY = { again: "1", hard: "2", good: "3", easy: "4" };
 
-  // ------------------------------------------------------- AnkiWeb DOM access
   const BUTTON_PATTERNS = {
     show: /(show\s*answer|antwort\s*(zeigen|anzeigen)|aufdecken|lösung\s*zeigen)/i,
     again: /^\s*(again|nochmal|erneut|wiederholen)\b/i,
@@ -91,17 +89,12 @@
       .replace(/^(antwort|answer|lösung|loesung)\s*:?\s*\n/i, "").replace(/\n{3,}/g, "\n\n").trim();
   }
 
-  // Returns { front, back } – back is "" while the answer is hidden.
+  // { front, back } when the template has <hr id=answer>, otherwise { full }.
   function readCard() {
     const root = cardRoot();
     const hr = root.querySelector("hr#answer, #answer");
-    if (hr && hr.tagName === "HR") {
-      const front = textBefore(root, hr);
-      const back = textAfter(root, hr);
-      return { front, back };
-    }
-    const full = cleanText(root);
-    return { full };
+    if (hr?.tagName === "HR") return { front: textBefore(root, hr), back: textAfter(root, hr) };
+    return { full: cleanText(root) };
   }
 
   function textBefore(root, marker) {
@@ -150,10 +143,9 @@
     return null;
   }
 
-  // ------------------------------------------------------------------ speech
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
-  let listening = false; // user wants the mic on
+  let listening = false;
   let speaking = false;
 
   function setupRecognition() {
@@ -181,7 +173,7 @@
     };
     rec.onend = () => {
       if (listening && !speaking) {
-        try { rec.start(); } catch { /* already running */ }
+        try { rec.start(); } catch { /* InvalidStateError: already running */ }
       }
     };
     return rec;
@@ -194,12 +186,12 @@
       return;
     }
     listening = true;
-    try { recognition.start(); } catch { /* already running */ }
+    try { recognition.start(); } catch { /* InvalidStateError: already running */ }
     ui.refresh();
   }
   function micStop() {
     listening = false;
-    try { recognition?.abort(); } catch { /* ignore */ }
+    recognition?.abort();
     ui.refresh();
   }
 
@@ -216,7 +208,7 @@
       if (!text) return resolve();
       speechSynthesis.cancel();
       speaking = true;
-      try { recognition?.abort(); } catch { /* ignore */ }
+      recognition?.abort();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = settings.lang;
       u.rate = settings.speechRate;
@@ -232,7 +224,7 @@
         finished = true;
         clearTimeout(safety);
         speaking = false;
-        if (listening) { try { recognition.start(); } catch { /* running */ } }
+        if (listening) { try { recognition.start(); } catch { /* already running */ } }
         resolve();
       };
       u.onend = done;
@@ -244,12 +236,11 @@
     speechSynthesis.cancel();
   }
 
-  // ------------------------------------------------------------- commands
   const norm = (s) => s.toLowerCase().replace(/ß/g, "ss").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[.,!?;:"'„“]/g, "").replace(/\s+/g, " ").trim();
 
-  // Commands must match the *whole* utterance so normal answers are not
-  // mistaken for commands. An optional "claude"/"coach" prefix is allowed.
+  // A command must be the whole utterance, otherwise answers like "ich weiß
+  // nicht genau, aber …" would be swallowed.
   const COMMANDS = [
     { id: "start", re: /^(start|starten|los|los gehts|lernen|session starten|fang an|beginnen)$/ },
     { id: "pause", re: /^(pause|stopp?|anhalten|aufhoren|beenden|mikro aus|ruhe)$/ },
@@ -267,14 +258,17 @@
     { id: "settings", re: /^(einstellungen( offnen)?)$/ },
   ];
 
+  // While an answer is expected, "ja" or "gut" may be the answer itself, so
+  // only these commands count then.
+  const ASKING_COMMANDS = ["start", "pause", "repeat", "reveal", "help", "settings"];
+
   function matchCommand(text) {
     const n = norm(text).replace(/^(hey |ok )?(claude|coach) /, "");
     const c = COMMANDS.find((c) => c.re.test(n));
     return c ? c.id : null;
   }
 
-  // --------------------------------------------------------------- session
-  // phases: idle | asking | grading | confirming | waitingNext
+  // phase: idle | asking | grading | confirming | learning | waitingNext
   const session = {
     active: false,
     phase: "idle",
@@ -285,13 +279,12 @@
     answerTimer: null,
     lastResult: null,
     confirmTimer: null,
-    cardKey: "",
     stats: { again: 0, hard: 0, good: 0, easy: 0 },
   };
 
   const FEEDBACK_RE = /^\s*(?:hey |ok )?(?:claude[, ]+)?(?:merk(?:e)? dir|notiz|feedback|lerne?|regel|hinweis|korrektur)\s*[:,-]?\s+(.{3,})$/i;
   function matchFeedback(text) {
-    const m = String(text).match(FEEDBACK_RE);
+    const m = text.match(FEEDBACK_RE);
     return m ? m[1].trim() : null;
   }
 
@@ -308,7 +301,7 @@
         payload: {
           front: session.front, back: session.back,
           answer: session.answerParts.join(" ").trim(),
-          seconds: (session.answeredAt || Date.now()) - session.shownAt > 0 ? ((session.answeredAt || Date.now()) - session.shownAt) / 1000 : 0,
+          seconds: ((session.answeredAt || Date.now()) - session.shownAt) / 1000,
           feedback: feedbackText, previous,
         },
       });
@@ -332,17 +325,12 @@
     if (!text) return;
     ui.setHeard(text, false);
     const cmd = matchCommand(text);
-    // While an answer is expected, short words like "ja" or "gut" may BE the
-    // answer, so only navigation commands count as commands then.
-    const ASKING_COMMANDS = ["start", "pause", "repeat", "reveal", "help", "settings"];
     if (cmd && (session.phase !== "asking" || ASKING_COMMANDS.includes(cmd))) return runCommand(cmd);
-    // "Merk dir: …" / "Feedback: …" after a verdict teaches Claude a rule.
     const fb = matchFeedback(text);
     if (fb && session.phase === "confirming" && session.lastResult) return teach(fb);
-    if (!session.active) return; // ignore chatter until the session is started
+    if (!session.active) return;
     if (session.phase === "asking") {
-      // Collect the answer; finish after a short silence so longer answers can
-      // be spoken in several breaths.
+      // Wait for a pause so an answer can span several breaths.
       session.answerParts.push(text);
       ui.setAnswer(session.answerParts.join(" "));
       clearTimeout(session.answerTimer);
@@ -353,9 +341,7 @@
   async function runCommand(cmd) {
     if (cmd.startsWith("rate:")) {
       const r = cmd.slice(5);
-      if (["confirming", "waitingNext", "grading"].includes(session.phase) || pageState() === "answer") {
-        return applyRating(r, true);
-      }
+      if (["confirming", "grading"].includes(session.phase)) return applyRating(r, true);
       return;
     }
     switch (cmd) {
@@ -417,7 +403,6 @@
     stopSpeaking();
     ui.setStatus("Pausiert. Sag „Start“, um weiterzumachen.");
     ui.refresh();
-    // keep listening for "start" – only the mic button turns the mic off
   }
 
   async function nextCard() {
@@ -430,7 +415,7 @@
       return;
     }
     if (state === "answer") {
-      // Answer already revealed (e.g. user clicked manually) – grade without spoken answer.
+      // Revealed by hand: nothing to grade, the user rates.
       ui.setStatus("Antwort ist schon aufgedeckt – sag eine Bewertung.");
       session.phase = "confirming";
       ui.refresh();
@@ -441,7 +426,6 @@
     session.back = "";
     session.answerParts = [];
     session.lastResult = null;
-    session.cardKey = session.front;
     session.shownAt = Date.now();
     session.phase = "asking";
     ui.showCard(session.front);
@@ -479,8 +463,9 @@
       if (opts.forceAgain) {
         session.lastResult = { rating: "again", correct: false, reason: "Du hast die Antwort nicht gewusst – deshalb „Again“, die Karte kommt bald wieder.", improve: "• Lies die Lösung aufmerksam und sag sie einmal in eigenen Worten.\n• Merk dir das Schlüsselwort der Lösung als Anker.", feedback: "Kein Problem. Hier ist die Lösung.", explanation: "" };
         ui.setResult(session.lastResult);
-        await speak(`Die Lösung: ${session.back}`);
         session.phase = "confirming";
+        await speak(`Die Lösung: ${session.back}`);
+        if (session.phase !== "confirming") return;
         ui.refresh();
         startAutoConfirm();
         return;
@@ -491,7 +476,8 @@
         payload: { front: session.front, back: session.back, answer, seconds },
       });
       if (!res?.ok) throw new Error(res?.error || "Unbekannter Fehler");
-      if (!session.active) return;
+      // The user may have paused or rated by hand while Claude was busy.
+      if (!session.active || session.phase !== "grading") return;
       session.lastResult = res.result;
       session.phase = "confirming";
       ui.setResult(res.result);
@@ -502,6 +488,7 @@
       if (settings.readAnswer && !res.result.correct) await speak(session.back);
       if (session.phase === "confirming") startAutoConfirm();
     } catch (err) {
+      if (session.phase !== "grading") return;
       session.phase = "confirming";
       ui.refresh();
       ui.setStatus(`Fehler: ${err.message} – sag selbst eine Bewertung.`);
@@ -534,6 +521,8 @@
   }
 
   async function applyRating(rating, manual) {
+    if (session.phase === "waitingNext") return;
+    session.phase = "waitingNext";
     cancelAutoConfirm();
     if (pageState() !== "answer") {
       try { session.back = await revealAnswer(); } catch { /* ignore */ }
@@ -541,18 +530,15 @@
     const btn = findButton(rating);
     if (btn) btn.click(); else pressKey(RATING_KEY[rating]);
     session.stats[rating] += 1;
-    session.phase = "waitingNext";
     ui.setStatus(`Bewertet: ${RATING_LABEL[rating]}${manual ? " (von dir)" : ""}`);
     ui.refresh();
     stopSpeaking();
     if (manual) await speak(RATING_LABEL[rating]);
-    // wait until AnkiWeb shows the next card's question
     await waitFor(() => pageState() !== "answer", 5000);
     await sleep(300);
     if (session.active) nextCard();
   }
 
-  // ---------------------------------------------------------------- UI panel
   const panelHost = document.createElement("div");
   panelHost.id = "anki-voice-coach-host";
   const shadow = panelHost.attachShadow({ mode: "open" });
@@ -662,11 +648,11 @@
     },
     setResult: (r) => {
       ui.setLearned(null);
-      $(".s-rules").hidden = !r?.rulesApplied;
-      if (r?.rulesApplied) $(".rules-note").textContent = `📝 ${r.rulesApplied} gemerkte Regel${r.rulesApplied > 1 ? "n" : ""} berücksichtigt`;
       const el = $(".result");
-      if (!r) { el.hidden = true; return; }
-      el.hidden = false;
+      el.hidden = !r;
+      if (!r) return;
+      $(".s-rules").hidden = !r.rulesApplied;
+      $(".rules-note").textContent = `${r.rulesApplied} gemerkte Regel${r.rulesApplied > 1 ? "n" : ""} berücksichtigt`;
       el.className = `result r-${r.rating}`;
       $(".badge").textContent = `${RATING_EN[r.rating]} · ${RATING_LABEL[r.rating]}`;
       $(".correct").textContent = r.correct ? "✓ inhaltlich richtig" : "✗ noch nicht richtig";
@@ -678,7 +664,6 @@
       $(".expl").textContent = r.explanation || "";
       $(".s-expl").hidden = !r.explanation;
       shadow.querySelectorAll(".rate-row button").forEach((b) => b.classList.toggle("suggested", b.dataset.r === r.rating));
-      // bring the verdict into view
       requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "smooth" }));
     },
     refresh: () => {
@@ -697,14 +682,12 @@
   $(".opts").addEventListener("click", () => chrome.runtime.sendMessage({ type: "openOptions" }));
   $(".min-btn").addEventListener("click", () => $(".panel").classList.toggle("min"));
 
-  // Rating buttons in the verdict box.
   shadow.querySelectorAll(".rate-row button").forEach((b) =>
     b.addEventListener("click", () => {
-      if (["confirming", "grading"].includes(session.phase) || pageState() === "answer") applyRating(b.dataset.r, b.dataset.r !== session.lastResult?.rating);
+      if (["confirming", "grading"].includes(session.phase)) applyRating(b.dataset.r, b.dataset.r !== session.lastResult?.rating);
     }));
 
-  // Reading the verdict (scrolling, clicking into it) pauses the countdown so
-  // there is time to learn from it.
+  // Scrolling or clicking in the panel means the user is reading: stop the countdown.
   const holdCountdown = () => {
     if (session.phase === "confirming" && session.confirmTimer) {
       cancelAutoConfirm();
@@ -714,16 +697,14 @@
   $(".body").addEventListener("wheel", holdCountdown, { passive: true });
   $(".body").addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".rate-row")) holdCountdown(); });
 
-  // Auto-growing answer field.
   const typed = $(".typed");
   const autoGrow = () => {
     typed.style.height = "auto";
-    typed.style.height = `${typed.scrollHeight - 12}px`; // minus vertical padding (content-box)
+    typed.style.height = `${typed.scrollHeight - 12}px`; // scrollHeight includes the 2×6px padding
     typed.style.overflowY = typed.scrollHeight > window.innerHeight * 0.4 ? "auto" : "hidden";
   };
   typed.addEventListener("input", () => {
     autoGrow();
-    // While typing an answer, don't let a spoken fragment auto-submit.
     if (session.phase === "asking") clearTimeout(session.answerTimer);
     holdCountdown();
   });
@@ -734,7 +715,6 @@
     autoGrow();
     if (!v) return;
     if (session.phase === "asking") {
-      // Typed text is always an answer (plus anything already spoken).
       session.answerParts.push(v);
       ui.setAnswer(session.answerParts.join(" "));
       clearTimeout(session.answerTimer);
@@ -748,53 +728,47 @@
     onUtterance(v);
   };
   $(".send").addEventListener("click", sendTyped);
-  // Keep keystrokes away from AnkiWeb's own shortcuts (space, 1–4).
+  // AnkiWeb reacts to space and 1–4 on the document.
   for (const ev of ["keydown", "keyup", "keypress"]) typed.addEventListener(ev, (e) => e.stopPropagation());
   typed.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendTyped(); }
   });
 
-  // ------------------------------------------------------------------- init
   async function loadSettings() {
     try {
       const s = await chrome.runtime.sendMessage({ type: "getSettings" });
       if (s) settings = { ...settings, ...s };
       if (recognition) recognition.lang = settings.lang;
-    } catch { /* extension reloaded */ }
+    } catch { /* context invalidated after the extension was reloaded */ }
   }
-  chrome.storage?.onChanged?.addListener(() => loadSettings());
+  chrome.storage.onChanged.addListener(loadSettings);
 
   function mount() {
     if (!document.body.contains(panelHost)) document.body.appendChild(panelHost);
   }
 
-  // Show the panel only on pages that look like a study screen; AnkiWeb is a
-  // single-page app, so keep checking.
+  // AnkiWeb is a single-page app, so keep checking whether we're on the study screen.
   function maybeMount() {
     if (pageState() !== "none" || /\/study/.test(location.pathname)) mount();
   }
 
-  // Mount right away; settings arrive asynchronously and must not block the UI.
   maybeMount();
   ui.refresh();
   setInterval(maybeMount, 1500);
   loadSettings().then(() => ui.refresh());
   speechSynthesis.getVoices();
 
-  // Toolbar icon / keyboard shortcut: show the panel and start or pause.
+  // Toolbar icon and Alt+Shift+V.
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg?.type !== "toggle") return false;
+    if (msg.type !== "toggle") return false;
     mount();
     $(".panel").classList.remove("min");
-    (async () => {
-      await loadSettings();
-      if (session.active) pauseSession(); else startSession();
-    })();
+    loadSettings().then(() => (session.active ? pauseSession() : startSession()));
     sendResponse({ ok: true });
     return false;
   });
 
-  // Test hook for the local mock page only.
+  // Hook for test/mock-ankiweb.html.
   if (location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
     window.__avc = { onUtterance, session, pageState, readCard, findButton, settings: () => settings };
   }
