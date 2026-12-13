@@ -70,6 +70,8 @@
           }
           if (msg.type === "grade") {
             window.lastGradeRequest = msg.payload;
+            // Tests set mockGradeDelay to act while Claude is still busy.
+            if (window.mockGradeDelay) await new Promise((r) => setTimeout(r, window.mockGradeDelay));
             const ok = msg.payload.answer.toLowerCase().includes(msg.payload.back.toLowerCase().split(",")[0].toLowerCase());
             return { ok: true, result: { rating: ok ? "good" : "again", correct: ok, reason: ok ? "Du hast den Kernbegriff genannt." : "Der entscheidende Begriff fehlt.", improve: ok ? "• Gut so – beim nächsten Mal noch etwas präziser." : "• Merk dir: " + msg.payload.back + "\n• Wiederhole die Lösung laut.", feedback: ok ? "Richtig." : "Leider falsch.", explanation: "Mock-Erklärung: " + msg.payload.back } };
           }

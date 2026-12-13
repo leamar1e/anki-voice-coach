@@ -72,6 +72,29 @@ test("rating twice in a row only rates the current card", async ({ page }) => {
   expect(await ratings(page)).toEqual(["Good"]);
 });
 
+test("pausing while Claude grades drops the late result", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => { window.mockGradeDelay = 800; });
+  await say(page, "Paris");
+  await expect.poll(() => page.evaluate(() => window.__avc.session.phase)).toBe("grading");
+  await say(page, "Pause");
+  await page.waitForTimeout(1500);
+  await expect(panel(page, ".result")).toBeHidden();
+  expect(await ratings(page)).toEqual([]);
+});
+
+test("rating by voice while Claude grades rates once and moves on", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => { window.mockGradeDelay = 800; });
+  await say(page, "Paris");
+  await expect.poll(() => page.evaluate(() => window.__avc.session.phase)).toBe("grading");
+  await say(page, "schwer");
+  await expect(panel(page, ".q")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
+  await page.waitForTimeout(1500);
+  expect(await ratings(page)).toEqual(["Hard"]);
+  await expect(panel(page, ".result")).toBeHidden();
+});
+
 test("typed feedback after grading is learned and the card is regraded", async ({ page }) => {
   await start(page);
   const typed = panel(page, "textarea.typed");

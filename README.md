@@ -112,10 +112,17 @@ Fehler der Spracherkennung, etwa falsch erkannte Fachbegriffe, zählen nicht. Es
 
 Der Code liegt in `src/`, esbuild bündelt ihn nach `extension/`. Die Bundles sind eingecheckt, damit „Entpackte Erweiterung laden“ direkt aus dem Repo funktioniert. Die CI prüft, dass sie zu `src/` passen.
 
-- `src/content.js`: Panel, Spracherkennung, Steuerung der AnkiWeb-Seite
+- `src/content.js`: Einstiegspunkt auf der AnkiWeb-Seite, verdrahtet die Module in `src/content/`
+  - `page.js`: liest die Karte und drückt die Knöpfe von AnkiWeb
+  - `speech.js`: Mikrofon und Vorlesen
+  - `panel.js`: das Panel unten rechts (Shadow DOM)
+  - `coach.js`: der Ablauf pro Karte
 - `src/background.js`: Aufrufe an Claude über das Anthropic JS SDK, Speichern der CLAUDE.md
 - `src/options.js`: Einstellungsseite (`extension/options.html`)
-- `src/lib/`: Logik ohne DOM und ohne Chrome-API, deshalb einzeln testbar: Sprachbefehle, Kartentext, CLAUDE.md-Regeln, Prüfung der Bewertung, Standard-Einstellungen
+- `src/lib/`: Logik ohne DOM und ohne Chrome-API, deshalb einzeln testbar: Sprachbefehle, Kartentext, CLAUDE.md-Regeln, Prüfung der Bewertung, Standard-Einstellungen und die Zustandsmaschine (`session.js`)
+
+Jede Karte durchläuft die Phasen `asking → grading → confirming → rating`, dazu kommen `learning` (Feedback wird zur Regel) und `idle` (Pause). Die erlaubten Übergänge stehen als Tabelle in `src/lib/session.js`. Eine zweite Bewertung oder eine Antwort von Claude, die erst nach einer Pause ankommt, scheitert an dieser Tabelle und landet nicht auf der nächsten Karte.
+
 - `test/unit/`: Vitest-Tests für `src/lib/`
 - `test/e2e/`: Playwright-Tests, die das gebaute Content-Script auf `test/mock-ankiweb.html` steuern (nachgebaute Lernseite mit Fake-Bewerter, kein Account und kein API-Key nötig)
 
