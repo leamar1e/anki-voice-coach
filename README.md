@@ -108,13 +108,31 @@ Fehler der Spracherkennung, etwa falsch erkannte Fachbegriffe, zählen nicht. Es
 
 ## Entwicklung
 
-- `extension/content.js`: Panel, Spracherkennung, Sprachbefehle, Steuerung der AnkiWeb-Seite
-- `src/background.js`: Aufrufe an Claude über das Anthropic JS SDK und die CLAUDE.md. esbuild bündelt die Datei nach `extension/background.js`.
-- `extension/options.*`: Einstellungsseite
-- `test/mock-ankiweb.html`: nachgebaute Lernseite mit Fake-Bewerter, zum Testen ohne Account
+[![CI](https://github.com/leamar1e/anki-voice-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/leamar1e/anki-voice-coach/actions/workflows/ci.yml)
+
+Der Code liegt in `src/`, esbuild bündelt ihn nach `extension/`. Die Bundles sind eingecheckt, damit „Entpackte Erweiterung laden“ direkt aus dem Repo funktioniert. Die CI prüft, dass sie zu `src/` passen.
+
+- `src/content.js`: Panel, Spracherkennung, Steuerung der AnkiWeb-Seite
+- `src/background.js`: Aufrufe an Claude über das Anthropic JS SDK, Speichern der CLAUDE.md
+- `src/options.js`: Einstellungsseite (`extension/options.html`)
+- `src/lib/`: Logik ohne DOM und ohne Chrome-API, deshalb einzeln testbar: Sprachbefehle, Kartentext, CLAUDE.md-Regeln, Prüfung der Bewertung, Standard-Einstellungen
+- `test/unit/`: Vitest-Tests für `src/lib/`
+- `test/e2e/`: Playwright-Tests, die das gebaute Content-Script auf `test/mock-ankiweb.html` steuern (nachgebaute Lernseite mit Fake-Bewerter, kein Account und kein API-Key nötig)
 
 ```bash
-python3 -m http.server 8765
+npm ci
 ```
 
-Dann `http://localhost:8765/test/mock-ankiweb.html` öffnen. In der Konsole simuliert `__avc.onUtterance("Paris")` gesprochene Sprache.
+```bash
+npm run build
+```
+
+```bash
+npm run lint && npm test
+```
+
+```bash
+npx playwright install chromium && npm run test:e2e
+```
+
+Zum Ausprobieren im Browser `python3 -m http.server 8765` starten und `http://localhost:8765/test/mock-ankiweb.html` öffnen. In der Konsole simuliert `__avc.onUtterance("Paris")` gesprochene Sprache.

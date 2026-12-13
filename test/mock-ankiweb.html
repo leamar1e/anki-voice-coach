@@ -11,7 +11,7 @@
 </head>
 <body>
   <!-- Rough imitation of the AnkiWeb study screen, used to test the content
-       script without a real account. Open via `npm run test:mock`. -->
+       script without a real account. Used by test/e2e and the dev preview. -->
   <main>
     <div id="qa"></div>
     <div class="btns" id="btns"></div>
@@ -44,9 +44,17 @@
       i++;
       document.getElementById("qa").innerHTML = "";
       document.getElementById("btns").innerHTML = "";
-      setTimeout(showQuestion, 200);
+      // Tests set mockNextDelay = 0 to show the next card at once.
+      if (window.mockNextDelay === 0) showQuestion(); else setTimeout(showQuestion, 200);
     }
     showQuestion();
+
+    // AnkiWeb's shortcuts: space reveals, 1–4 rate.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === " " && document.getElementById("show")) { e.preventDefault(); showAnswer(); }
+      const ease = document.querySelector(`[data-ease="${e.key}"]`);
+      if (ease) rate(ease);
+    });
 
     // Stub of the extension API: fake settings and a naive grader.
     window.chrome = {
@@ -54,7 +62,7 @@
       runtime: {
         onMessage: { addListener() {} },
         async sendMessage(msg) {
-          if (msg.type === "getSettings") return { apiKey: "set", lang: "de-DE", autoConfirmSeconds: 3, readQuestion: false, speakFeedback: false, readAnswer: false, speechRate: 1 };
+          if (msg.type === "getSettings") return { apiKey: "set", lang: "de-DE", autoConfirmSeconds: 3, answerPauseSeconds: 0.5, readQuestion: false, speakFeedback: false, readAnswer: false, speechRate: 1 };
           if (msg.type === "learn") {
             window.lastLearn = msg.payload;
             return { ok: true, learned: { scope: "card", rule: "Regel aus: " + msg.payload.feedback, ack: "Gemerkt." },

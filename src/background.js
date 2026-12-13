@@ -1,23 +1,9 @@
 // Service worker: holds the API key and talks to Claude.
 // Bundled with esbuild into extension/background.js (npm run build).
 import Anthropic from "@anthropic-ai/sdk";
-
-const DEFAULT_SETTINGS = {
-  apiKey: "",
-  // "direct" = api.anthropic.com with x-api-key; "proxy" = local gateway
-  // (e.g. Hai Proxy) with Authorization: Bearer.
-  connection: "direct",
-  baseUrl: "http://localhost:6655/anthropic",
-  model: "claude-opus-5-5",
-  effort: "low",
-  lang: "de-DE",
-  autoConfirmSeconds: 4,
-  answerPauseSeconds: 2.5,
-  readQuestion: true,
-  readAnswer: false,
-  speakFeedback: true,
-  speechRate: 1.1,
-};
+import { DEFAULT_SETTINGS } from "./lib/settings.js";
+import { CLAUDE_MD_TEMPLATE, appendRule, rulesBlock, rulesForCard } from "./lib/claudeMd.js";
+import { RATINGS, extractJson, normalizeGrade, supportsEffort, supportsFallbacks } from "./lib/grading.js";
 
 async function getSettings() {
   const stored = await chrome.storage.local.get(DEFAULT_SETTINGS);
@@ -27,7 +13,7 @@ async function getSettings() {
 const GRADE_SCHEMA = {
   type: "object",
   properties: {
-    rating: { type: "string", enum: ["again", "hard", "good", "easy"] },
+    rating: { type: "string", enum: RATINGS },
     correct: { type: "boolean" },
     reason: { type: "string" },
     improve: { type: "string" },
@@ -69,85 +55,10 @@ function makeClient(settings, overrides = {}) {
   return new Anthropic(opts);
 }
 
-// Older models (Haiku 4.5, Sonnet 4.5 and earlier) reject output_config.effort.
-const supportsEffort = (model) => !/haiku-4|sonnet-4-5|sonnet-4-0|opus-4-[01]|claude-3/.test(model);
-
-// Learned grading rules live in chrome.storage as one Markdown document
-// (shown, editable and exportable on the settings page). Layout:
-//   ## Allgemeine Regeln        -> bullet list, applies to every card
-//   ## Karten-Regeln
-//   ### <card title>            -> bullet list, applies to that card only
-const CLAUDE_MD_TEMPLATE = `# CLAUDE.md – Bewertungsregeln für Anki Voice Coach
-
-Diese Regeln hat Claude aus deinem Feedback gelernt. Sie haben Vorrang vor dem genauen Wortlaut der Karten.
-Du kannst sie hier frei bearbeiten. Lass die Überschriften (##, ###) so stehen.
-
-## Allgemeine Regeln
-
-## Karten-Regeln
-`;
-
+// Learned rules are stored in chrome.storage and editable on the settings page.
 async function getClaudeMd() {
   const { claudeMd } = await chrome.storage.local.get({ claudeMd: "" });
   return claudeMd || CLAUDE_MD_TEMPLATE;
-}
-
-// The card's ### heading in CLAUDE.md, also used to find its rules again.
-function cardTitle(front) {
-  return String(front || "").replace(/\s+/g, " ").trim().slice(0, 160);
-}
-
-// Index of the first line after the section that starts at startIdx.
-function sectionEnd(lines, startIdx) {
-  const level = lines[startIdx].match(/^#+/)[0].length;
-  for (let i = startIdx + 1; i < lines.length; i++) {
-    const m = lines[i].match(/^(#+)\s/);
-    if (m && m[1].length <= level) return i;
-  }
-  return lines.length;
-}
-
-// Insert lines at the end of a section, before its trailing blank lines.
-function appendToSection(lines, startIdx, ...items) {
-  let end = sectionEnd(lines, startIdx);
-  while (end > startIdx + 1 && lines[end - 1].trim() === "") end--;
-  lines.splice(end, 0, ...items);
-}
-
-const isBullet = (line) => /^\s*[-*•]/.test(line);
-const isCardHeading = (line, title) => {
-  const m = line.match(/^###\s+(.*)$/);
-  return Boolean(m) && cardTitle(m[1]) === title;
-};
-
-function rulesForCard(md, front) {
-  const lines = md.split("\n");
-  const title = cardTitle(front);
-  const bulletsOf = (i) => lines.slice(i + 1, sectionEnd(lines, i)).filter(isBullet);
-  const rules = { global: [], card: [] };
-  lines.forEach((line, i) => {
-    if (/^##\s+Allgemeine Regeln/i.test(line)) rules.global.push(...bulletsOf(i));
-    if (isCardHeading(line, title)) rules.card.push(...bulletsOf(i));
-  });
-  return rules;
-}
-
-function appendRule(md, scope, front, rule) {
-  const bullet = `- ${rule.replace(/\s+/g, " ").trim()}`;
-  const lines = md.split("\n");
-  const find = (re) => lines.findIndex((l) => re.test(l));
-  if (find(/^##\s+Allgemeine Regeln/i) < 0) lines.push("", "## Allgemeine Regeln", "");
-  if (find(/^##\s+Karten-Regeln/i) < 0) lines.push("", "## Karten-Regeln", "");
-
-  if (scope === "global") {
-    appendToSection(lines, find(/^##\s+Allgemeine Regeln/i), bullet);
-  } else {
-    const title = cardTitle(front);
-    const heading = lines.findIndex((l) => isCardHeading(l, title));
-    if (heading >= 0) appendToSection(lines, heading, bullet);
-    else appendToSection(lines, find(/^##\s+Karten-Regeln/i), "", `### ${title}`, bullet);
-  }
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
 async function callClaudeJson(settings, { system, userContent, schema }) {
@@ -165,12 +76,9 @@ async function callClaudeJson(settings, { system, userContent, schema }) {
     messages: [{ role: "user", content: userContent }],
   };
 
-  // Server-side refusal fallbacks exist only on api.anthropic.com and for these models.
-  const supportsFallbacks = settings.connection !== "proxy"
-    && ["claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5", "claude-opus-5"].includes(settings.model);
   let response;
   try {
-    response = supportsFallbacks
+    response = supportsFallbacks(settings)
       ? await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
       : await client.messages.create(params);
   } catch (err) {
@@ -181,17 +89,7 @@ async function callClaudeJson(settings, { system, userContent, schema }) {
   }
   if (response.stop_reason === "refusal") throw new Error("Claude hat die Anfrage abgelehnt.");
   const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("Claude hat kein JSON geliefert.");
-  return JSON.parse(m[0]);
-}
-
-function rulesBlock(rules) {
-  if (!rules.global.length && !rules.card.length) return "";
-  let s = "\n\nBEWERTUNGSREGELN DER LERNENDEN PERSON (aus ihrem früheren Feedback – haben Vorrang vor dem genauen Wortlaut der Rückseite):";
-  if (rules.card.length) s += `\nFür genau diese Karte:\n${rules.card.join("\n")}`;
-  if (rules.global.length) s += `\nFür alle Karten:\n${rules.global.join("\n")}`;
-  return s;
+  return extractJson(text);
 }
 
 const GRADE_JSON_HINT = `Antworte ausschließlich mit einem JSON-Objekt ohne Markdown: {"rating": "again" | "hard" | "good" | "easy", "correct": true | false, "reason": "…", "improve": "…", "feedback": "…", "explanation": "…"}. rating muss genau eines der vier englischen Wörter sein. Wenn eine Bewertungsregel angewendet wurde, erwähne das kurz in "reason".`;
@@ -201,8 +99,7 @@ async function grade({ front, back, answer, seconds }) {
   const rules = rulesForCard(await getClaudeMd(), front);
   const userContent = `VORDERSEITE:\n${front}\n\nRÜCKSEITE (Musterlösung):\n${back}${rulesBlock(rules)}\n\nGESPROCHENE ANTWORT:\n${answer || "(keine Antwort)"}\n\nBEDENKZEIT: ${Math.round(seconds)} Sekunden\n\n${GRADE_JSON_HINT}`;
   const r = await callClaudeJson(settings, { system: SYSTEM_PROMPT, userContent, schema: GRADE_SCHEMA });
-  if (!["again", "hard", "good", "easy"].includes(r.rating)) throw new Error("Ungültige Bewertung von Claude.");
-  return { correct: r.rating === "good" || r.rating === "easy", reason: "", improve: "", feedback: "", explanation: "", ...r, rulesApplied: rules.card.length + rules.global.length };
+  return normalizeGrade(r, rules.card.length + rules.global.length);
 }
 
 const LEARN_SCHEMA = {
