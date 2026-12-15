@@ -52,7 +52,8 @@ export function createSpeech({ getSettings, onFinal, onInterim, onBlocked, onLis
     rec.onresult = (event) => {
       if (speaking) return;
       let interim = "";
-      for (const result of [...event.results].slice(event.resultIndex)) {
+      // Chrome's result list is array-like but not iterable, so no spread.
+      for (const result of Array.from(event.results).slice(event.resultIndex)) {
         const transcript = result[0]?.transcript ?? "";
         if (result.isFinal) onFinal(transcript.trim());
         else interim += transcript;

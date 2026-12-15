@@ -9,6 +9,9 @@ test.beforeEach(async ({ page }) => {
   // coach a silent recognizer. Utterances are sent through window.__avc.
   await page.addInitScript(() => {
     window.SpeechRecognition = class {
+      constructor() {
+        window.fakeRecognizer = this;
+      }
       start() {}
       stop() {}
       abort() {}
@@ -23,6 +26,13 @@ test.beforeEach(async ({ page }) => {
 const panel = (page, sel) => page.locator(`#anki-voice-coach-host ${sel}`);
 const answerField = (page) => page.locator("#anki-voice-coach-host").getByRole("textbox", { name: "Antwort oder Feedback tippen" });
 const say = (page, text) => page.evaluate((t) => window.__avc.onUtterance(t), text);
+
+// Plays a final transcript into the recognizer like Chrome does. Chrome's
+// result list is array-like (length and indexes) and not iterable.
+const speak = (page, text) => page.evaluate((transcript) => {
+  const result = Object.assign({ 0: { transcript }, length: 1 }, { isFinal: true });
+  window.fakeRecognizer.onresult({ resultIndex: 0, results: { 0: result, length: 1 } });
+}, text);
 const ratings = (page) => page.evaluate(() => window.ratings);
 
 async function start(page) {
@@ -39,6 +49,12 @@ test("a spoken correct answer is graded Good and rated after the countdown", asy
   await expect(panel(page, ".rating.suggested")).toHaveText("Good");
   await expect.poll(() => ratings(page), { timeout: 6000 }).toEqual(["Good"]);
   await expect(panel(page, ".question")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
+});
+
+test("an answer from the speech recognizer is graded after the speech pause", async ({ page }) => {
+  await start(page);
+  await speak(page, "Paris");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
 });
 
 test("'Keine Ahnung' reveals the answer and suggests Again", async ({ page }) => {
