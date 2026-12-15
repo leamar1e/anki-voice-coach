@@ -1,0 +1,70 @@
+/* Design tokens shared by the panel and the settings page.
+   Brand colours come from the extension icon: signal red, wine, blush.
+   Every text colour reaches at least 4.5:1 on the surfaces it is used on
+   (computed, see design/mockups/tokens.css). */
+:root,
+:host {
+  --paper: #ffffff;
+  --grouped: #f2f1f3;
+  --label: #1d1a1b;
+  --label-2: #5f585a;
+  --separator: rgb(60 50 52 / 0.14);
+  --fill: rgb(120 110 112 / 0.12);
+  --fill-strong: rgb(120 110 112 / 0.2);
+  --wine: #8d192b;
+  --signal: #b71f36;
+  --on-signal: #ffffff;
+  --blush: #f4e8e5;
+  --glass: rgb(255 255 255 / 0.88);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --shadow: 0 18px 50px rgb(45 20 25 / 0.18), 0 2px 6px rgb(45 20 25 / 0.08);
+  --focus: #1e58a6;
+
+  --again: #b3261e;
+  --again-tint: #fbeae9;
+  --hard: #8a5400;
+  --hard-tint: #fbf1df;
+  --good: #1c6b3a;
+  --good-tint: #e6f3ea;
+  --easy: #1e58a6;
+  --easy-tint: #e7eef9;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --paper: #1f1b1c;
+    --grouped: #141112;
+    --label: #f5efee;
+    --label-2: #b8aeb0;
+    --separator: rgb(255 240 242 / 0.12);
+    --fill: rgb(255 240 242 / 0.1);
+    --fill-strong: rgb(255 240 242 / 0.18);
+    --wine: #f2a3af;
+    --signal: #c8344a;
+    --blush: #2b1f21;
+    --glass: rgb(31 27 28 / 0.88);
+    --glass-edge: rgb(255 255 255 / 0.08);
+    --shadow: 0 18px 50px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+    --focus: #93bcff;
+
+    --again: #ff948a;
+    --again-tint: #3a1e1f;
+    --hard: #f2c25b;
+    --hard-tint: #382c17;
+    --good: #7fd99b;
+    --good-tint: #18301f;
+    --easy: #93bcff;
+    --easy-tint: #1b2738;
+  }
+}

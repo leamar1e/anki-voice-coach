@@ -21,28 +21,31 @@ test.beforeEach(async ({ page }) => {
 });
 
 const panel = (page, sel) => page.locator(`#anki-voice-coach-host ${sel}`);
+const answerField = (page) => page.locator("#anki-voice-coach-host").getByRole("textbox", { name: "Antwort oder Feedback tippen" });
 const say = (page, text) => page.evaluate((t) => window.__avc.onUtterance(t), text);
 const ratings = (page) => page.evaluate(() => window.ratings);
 
 async function start(page) {
   await say(page, "start");
-  await expect(panel(page, ".q")).toHaveText("Hauptstadt von Frankreich?");
+  await expect(panel(page, ".question")).toHaveText("Hauptstadt von Frankreich?");
 }
 
 test("a spoken correct answer is graded Good and rated after the countdown", async ({ page }) => {
   await start(page);
   await say(page, "Paris");
-  await expect(panel(page, ".badge")).toHaveText("Good · Gut");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
   await expect(panel(page, ".reason")).toHaveText("Du hast den Kernbegriff genannt.");
+  await expect(panel(page, ".phase")).toContainText("Übernimmt in");
+  await expect(panel(page, ".rating.suggested")).toHaveText("Good");
   await expect.poll(() => ratings(page), { timeout: 6000 }).toEqual(["Good"]);
-  await expect(panel(page, ".q")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
+  await expect(panel(page, ".question")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
 });
 
 test("'Keine Ahnung' reveals the answer and suggests Again", async ({ page }) => {
   await start(page);
   await say(page, "keine Ahnung");
-  await expect(panel(page, ".badge")).toHaveText("Again · Nochmal");
-  await expect(panel(page, ".b")).toHaveText("Paris");
+  await expect(panel(page, ".grade-word")).toHaveText("Again");
+  await expect(panel(page, ".solution")).toHaveText("Paris");
   await say(page, "okay");
   await expect.poll(() => ratings(page)).toEqual(["Again"]);
 });
@@ -50,7 +53,7 @@ test("'Keine Ahnung' reveals the answer and suggests Again", async ({ page }) =>
 test("a voice rating overrides Claude's suggestion", async ({ page }) => {
   await start(page);
   await say(page, "keine Ahnung");
-  await expect(panel(page, ".badge")).toHaveText("Again · Nochmal");
+  await expect(panel(page, ".grade-word")).toHaveText("Again");
   await say(page, "schwer");
   await expect.poll(() => ratings(page)).toEqual(["Hard"]);
 });
@@ -58,16 +61,16 @@ test("a voice rating overrides Claude's suggestion", async ({ page }) => {
 test("rating twice in a row only rates the current card", async ({ page }) => {
   await start(page);
   await say(page, "Paris");
-  await expect(panel(page, ".badge")).toHaveText("Good · Gut");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
   // AnkiWeb shows the next question before the coach has moved on. A second
   // rating in that moment used to reveal and rate the new card unseen.
   await page.evaluate(() => {
     window.mockNextDelay = 0;
     window.__avc.onUtterance("gut");
     window.__avc.onUtterance("gut");
-    document.querySelector("#anki-voice-coach-host").shadowRoot.querySelector(".rate-row .easy").click();
+    document.querySelector("#anki-voice-coach-host").shadowRoot.querySelector(".rating[data-rating=easy]")?.click();
   });
-  await expect(panel(page, ".q")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
+  await expect(panel(page, ".question")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
   await page.waitForTimeout(1500);
   expect(await ratings(page)).toEqual(["Good"]);
 });
@@ -79,7 +82,7 @@ test("pausing while Claude grades drops the late result", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__avc.session.phase)).toBe("grading");
   await say(page, "Pause");
   await page.waitForTimeout(1500);
-  await expect(panel(page, ".result")).toBeHidden();
+  await expect(panel(page, ".verdict")).toBeHidden();
   expect(await ratings(page)).toEqual([]);
 });
 
@@ -89,30 +92,30 @@ test("rating by voice while Claude grades rates once and moves on", async ({ pag
   await say(page, "Paris");
   await expect.poll(() => page.evaluate(() => window.__avc.session.phase)).toBe("grading");
   await say(page, "schwer");
-  await expect(panel(page, ".q")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
+  await expect(panel(page, ".question")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
   await page.waitForTimeout(1500);
   expect(await ratings(page)).toEqual(["Hard"]);
-  await expect(panel(page, ".result")).toBeHidden();
+  await expect(panel(page, ".verdict")).toBeHidden();
 });
 
 test("typed feedback after grading is learned and the card is regraded", async ({ page }) => {
   await start(page);
-  const typed = panel(page, "textarea.typed");
+  const typed = answerField(page);
   await typed.fill("Frankreich");
   await typed.press("Enter");
-  await expect(panel(page, ".badge")).toHaveText("Again · Nochmal");
+  await expect(panel(page, ".grade-word")).toHaveText("Again");
 
   await typed.fill("Merk dir: das Land reicht als Antwort");
   await typed.press("Enter");
-  await expect(panel(page, ".learned")).toHaveText("Für diese Karte: Regel aus: das Land reicht als Antwort");
-  await expect(panel(page, ".badge")).toHaveText("Good · Gut");
-  await expect(panel(page, ".rules-note")).toHaveText("1 gemerkte Regel berücksichtigt");
+  await expect(panel(page, ".rule")).toHaveText("Neue Regel für diese KarteRegel aus: das Land reicht als Antwort");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
+  await expect(panel(page, ".verdict .footnote")).toHaveText("1 gemerkte Regel berücksichtigt");
   expect(await page.evaluate(() => window.lastLearn.feedback)).toBe("das Land reicht als Antwort");
 });
 
 test("the answer field grows with its text, Shift+Enter adds a line", async ({ page }) => {
   await start(page);
-  const typed = panel(page, "textarea.typed");
+  const typed = answerField(page);
   await typed.click();
   const oneLine = (await typed.boundingBox()).height;
   await typed.pressSequentially("Zeile eins");
@@ -125,6 +128,6 @@ test("the answer field grows with its text, Shift+Enter adds a line", async ({ p
   expect(await ratings(page)).toEqual([]);
 
   await typed.press("Enter");
-  await expect(panel(page, ".a")).toContainText("Zeile eins");
+  await expect(panel(page, ".answer")).toContainText("Zeile eins");
   await expect(typed).toHaveValue("");
 });

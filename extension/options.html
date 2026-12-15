@@ -2,93 +2,14 @@
 <html lang="de">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="icons/icon-32.png" />
+  <link rel="stylesheet" href="options.css" />
   <title>Anki Voice Coach – Einstellungen</title>
-  <style>
-    body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 620px; margin: 32px auto; padding: 0 16px; color: #1d1d1f; }
-    h1 { font-size: 22px; }
-    label { display: block; margin: 16px 0 4px; font-weight: 600; }
-    input, select { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #c7c7cc; border-radius: 8px; }
-    input[type=checkbox] { width: auto; margin-right: 8px; }
-    .check { display: flex; align-items: center; font-weight: 400; }
-    .hint { color: #6e6e73; font-size: 13px; }
-    button { font: inherit; margin-top: 20px; padding: 8px 18px; border-radius: 8px; border: 0; background: #1d1d1f; color: #fff; cursor: pointer; }
-    #saved, #mdSaved { margin-left: 10px; color: #248a3d; }
-    h2 { font-size: 18px; margin-top: 40px; }
-    textarea#claudeMd { width: 100%; box-sizing: border-box; min-height: 320px; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px; border: 1px solid #c7c7cc; border-radius: 8px; }
-    .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-    .btn-row button, .file-btn { margin-top: 0; }
-    .secondary { background: transparent; color: inherit; border: 1px solid #c7c7cc; }
-    .file-btn { font: inherit; padding: 8px 18px; border-radius: 8px; cursor: pointer; display: inline-block; font-weight: 400; }
-    @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input, select, textarea#claudeMd { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } button { background: #f2f2f7; color: #1c1c1e; } }
-  </style>
 </head>
 <body>
-  <h1>Anki Voice Coach</h1>
-  <p class="hint">Key oder Token bleiben in dieser Erweiterung und gehen nur an die Adresse, die du unten einstellst: api.anthropic.com oder deinen Proxy.</p>
-
-  <label for="connection">Verbindung</label>
-  <select id="connection">
-    <option value="direct">Anthropic direkt (api.anthropic.com, API-Key)</option>
-    <option value="proxy">Lokaler Proxy (Anthropic-kompatibel, Bearer-Token)</option>
-  </select>
-
-  <div id="proxyBox">
-    <label for="baseUrl">Proxy-Adresse</label>
-    <input id="baseUrl" type="text" placeholder="http://localhost:4000" />
-    <div class="hint">Ein Gateway auf deinem Rechner, das die Anthropic-API nachbildet, zum Beispiel LiteLLM. Trag die Adresse ohne /v1 ein, also dieselbe, die auch Claude Code als ANTHROPIC_BASE_URL nutzt.</div>
-  </div>
-
-  <label for="apiKey" id="keyLabel">Claude API-Key</label>
-  <input id="apiKey" type="password" autocomplete="off" />
-  <div class="hint" id="keyHelp"></div>
-  <div class="hint" id="keyHint"></div>
-
-  <label for="model">Modell</label>
-  <select id="model"></select>
-  <button id="testKey" type="button" style="margin-top:10px">Verbindung testen</button> <span id="testResult"></span>
-
-  <label for="effort">Denk-Aufwand</label>
-  <select id="effort">
-    <option value="low">niedrig – schnelle Antworten (empfohlen)</option>
-    <option value="medium">mittel</option>
-    <option value="high">hoch – gründlicher, langsamer</option>
-  </select>
-
-  <label for="lang">Sprache (Spracherkennung &amp; Vorlesen)</label>
-  <select id="lang">
-    <option value="de-DE">Deutsch</option>
-    <option value="en-US">Englisch (US)</option>
-    <option value="en-GB">Englisch (UK)</option>
-    <option value="es-ES">Spanisch</option>
-    <option value="fr-FR">Französisch</option>
-    <option value="it-IT">Italienisch</option>
-  </select>
-
-  <label for="autoConfirmSeconds">Bewertung automatisch übernehmen nach (Sekunden, 0 = nur mit „okay“)</label>
-  <input id="autoConfirmSeconds" type="number" min="0" max="30" step="1" />
-
-  <label for="answerPauseSeconds">Antwort abschicken nach … Sekunden Sprechpause</label>
-  <input id="answerPauseSeconds" type="number" min="1" max="10" step="0.5" />
-
-  <label for="speechRate">Vorlese-Tempo</label>
-  <input id="speechRate" type="number" min="0.5" max="2" step="0.1" />
-
-  <label class="check"><input id="readQuestion" type="checkbox" />Frage vorlesen</label>
-  <label class="check"><input id="speakFeedback" type="checkbox" />Claudes Feedback vorlesen</label>
-  <label class="check"><input id="readAnswer" type="checkbox" />Bei falscher Antwort die Lösung vorlesen</label>
-
-  <button id="save">Speichern</button><span id="saved"></span>
-
-  <h2>Gelernte Regeln (CLAUDE.md)</h2>
-  <p class="hint">Hier landet dein Feedback. Sag nach einer Bewertung „Merk dir: …“ oder tipp den Hinweis ins Feld im Panel. Claude formuliert daraus eine Regel und hält sich bei späteren Bewertungen daran. Du kannst die Regeln hier auch selbst bearbeiten.</p>
-  <textarea id="claudeMd" spellcheck="false"></textarea>
-  <div class="btn-row">
-    <button id="saveMd" type="button">Regeln speichern</button>
-    <button id="exportMd" type="button" class="secondary">Als CLAUDE.md exportieren</button>
-    <label class="secondary file-btn">CLAUDE.md importieren<input id="importMd" type="file" accept=".md,text/markdown,text/plain" hidden /></label>
-    <span id="mdSaved"></span>
-  </div>
+  <!-- Rendered by src/options.tsx -->
+  <div id="app"></div>
   <script src="options.js"></script>
 </body>
 </html>

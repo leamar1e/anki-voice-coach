@@ -1,0 +1,46 @@
+/* Anki Voice Coach – design tokens for the 2026 mockups.
+   Brand colours come from the profile banner; contrast figures are computed
+   (WCAG, against --paper unless noted). */
+.theme-light {
+  --paper: #ffffff;
+  --grouped: #f2f1f3;
+  --label: #1d1a1b;        /* 17.3:1 */
+  --label-2: #5f585a;      /* 6.9:1, 6.2:1 on --grouped */
+  --separator: rgba(60, 50, 52, 0.14);
+  --fill: rgba(120, 110, 112, 0.12);
+  --wine: #8d192b;         /* brand text, 9.1:1 */
+  --signal: #b71f36;       /* primary fill, white text 6.4:1 */
+  --blush: #f4e8e5;        /* brand tint for learned rules */
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --shadow: 0 18px 50px rgba(45, 20, 25, 0.18), 0 2px 6px rgba(45, 20, 25, 0.08);
+  --again: #b3261e; --again-tint: #fbeae9;
+  --hard: #8a5400;  --hard-tint: #fbf1df;
+  --good: #1c6b3a;  --good-tint: #e6f3ea;
+  --easy: #1e58a6;  --easy-tint: #e7eef9;
+}
+.theme-dark {
+  --paper: #1f1b1c;
+  --grouped: #141112;
+  --label: #f5efee;
+  --label-2: #b8aeb0;      /* 7.9:1 */
+  --separator: rgba(255, 240, 242, 0.12);
+  --fill: rgba(255, 240, 242, 0.1);
+  --wine: #f2a3af;         /* 8.6:1 */
+  --signal: #c8344a;       /* white text 5.2:1 */
+  --blush: #2b1f21;
+  --glass: rgba(31, 27, 28, 0.88);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --again: #ff948a; --again-tint: #3a1e1f;
+  --hard: #f2c25b;  --hard-tint: #382c17;
+  --good: #7fd99b;  --good-tint: #18301f;
+  --easy: #93bcff;  --easy-tint: #1b2738;
+}
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --r-s: 8px; --r-m: 12px; --r-l: 20px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}

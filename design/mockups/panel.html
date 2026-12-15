@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Panel – Mockup 2026</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); background: #d9d6d7; }
+  .board { display: grid; grid-template-columns: repeat(3, 420px); gap: 28px; padding: 32px; }
+  .board + .board { padding-top: 0; }
+  .caption { grid-column: 1 / -1; font: 600 13px var(--font); color: #3b3436; letter-spacing: .01em; }
+
+  /* Faux AnkiWeb page behind the panel: the content layer. */
+  .stage { position: relative; height: 760px; border-radius: 14px; overflow: hidden; background: var(--page-bg); color: var(--page-fg); }
+  .theme-light .stage { --page-bg: #ffffff; --page-fg: #222; }
+  .theme-dark .stage { --page-bg: #2b2b2b; --page-fg: #e8e8e8; }
+  .stage .anki { padding: 40px 28px; font: 22px/1.4 Arial, sans-serif; }
+  .stage .anki hr { border: 0; border-top: 1px solid #9995; margin: 18px 0; }
+  .stage .anki .btns { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+  .stage .anki .btns span { font: 13px Arial; padding: 7px 12px; border: 1px solid #8885; border-radius: 4px; }
+
+  /* The panel: functional layer, regular glass. */
+  .panel { position: absolute; right: 14px; bottom: 14px; width: 380px; max-height: calc(100% - 28px);
+    display: flex; flex-direction: column; color: var(--label);
+    background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(1.4); backdrop-filter: blur(28px) saturate(1.4);
+    border-radius: var(--r-l); box-shadow: var(--shadow), inset 0 0 0 0.5px var(--glass-edge); overflow: hidden; }
+
+  .head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
+  .meter { display: flex; align-items: center; gap: 3px; height: 22px; }
+  .meter i { width: 3px; border-radius: 2px; background: var(--signal); }
+  .meter.idle i { background: var(--label-2); opacity: .5; }
+  .phase { flex: 1; min-width: 0; }
+  .phase b { display: block; font: 600 15px/20px var(--font); }
+  .phase small { display: block; font: 13px/18px var(--font); color: var(--label-2); font-variant-numeric: tabular-nums; }
+  .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--fill); color: var(--label);
+    display: grid; place-items: center; cursor: pointer; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .pill { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; font: 600 13px var(--font); cursor: pointer;
+    background: var(--signal); color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+  .pill.quiet { background: var(--fill); color: var(--label); }
+
+  .body { padding: 4px 16px 16px; overflow: auto; display: grid; gap: 14px; }
+  .eyebrow { font: 13px/18px var(--font); color: var(--label-2); margin-bottom: 2px; }
+  .question { font: 600 17px/22px var(--font); }
+  .heard { font: 15px/20px var(--font); color: var(--label-2); }
+  .heard .caret { display: inline-block; width: 2px; height: 16px; background: var(--signal); vertical-align: -2px; margin-left: 2px; }
+  .answer { font: 15px/20px var(--font); }
+  .solution { font: 15px/20px var(--font); padding-left: 10px; border-left: 2px solid var(--separator); }
+
+  .verdict { border-top: 0.5px solid var(--separator); padding-top: 14px; display: grid; gap: 10px; }
+  .grade { display: flex; align-items: baseline; gap: 10px; }
+  .grade .word { font: 700 30px/34px var(--font-display); letter-spacing: -0.01em; color: var(--c); }
+  .grade .de { font: 15px var(--font); color: var(--label-2); }
+  .grade .ok { margin-left: auto; font: 600 13px var(--font); color: var(--c); display: inline-flex; align-items: center; gap: 4px; }
+  .reason { font: 15px/21px var(--font); }
+  .disclosure { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: var(--r-m);
+    background: var(--fill); font: 15px var(--font); cursor: pointer; }
+  .disclosure span { color: var(--label-2); font-size: 13px; }
+  .disclosure-open { background: var(--fill); border-radius: var(--r-m); padding: 10px 12px; font: 15px/21px var(--font); }
+  .disclosure-open b { display: block; font-weight: 600; margin-bottom: 4px; }
+  .disclosure-open ul { margin: 0; padding-left: 18px; }
+  .rule { background: var(--blush); border-radius: var(--r-m); padding: 10px 12px; font: 15px/21px var(--font); }
+  .rule .eyebrow { color: var(--wine); font-weight: 600; }
+
+  /* Signature: the rating bar. Claude's choice fills up while the countdown runs. */
+  .rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rate button { position: relative; overflow: hidden; height: 44px; border: 0; border-radius: var(--r-m); cursor: pointer;
+    background: var(--fill); color: var(--c); font: 600 15px/18px var(--font); display: grid; place-content: center; }
+  .rate button small { font: 11px/13px var(--font); color: var(--label-2); font-weight: 400; }
+  .rate button.pick { background: var(--t); box-shadow: inset 0 0 0 1.5px var(--c); }
+  .rate button.pick::before { content: ""; position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c) 22%, transparent); width: var(--p, 0%); }
+  .rate button > * { position: relative; }
+  .countdown { font: 13px var(--font); color: var(--label-2); text-align: center; font-variant-numeric: tabular-nums; }
+  .again { --c: var(--again); --t: var(--again-tint); }
+  .hard { --c: var(--hard); --t: var(--hard-tint); }
+  .good { --c: var(--good); --t: var(--good-tint); }
+  .easy { --c: var(--easy); --t: var(--easy-tint); }
+
+  .foot { padding: 10px 12px 12px; border-top: 0.5px solid var(--separator); display: flex; gap: 8px; align-items: flex-end; }
+  .field { flex: 1; min-height: 36px; border-radius: 18px; background: var(--fill); padding: 8px 14px; font: 15px/20px var(--font); color: var(--label-2); }
+  .send { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--signal); color: #fff; display: grid; place-items: center; }
+  .send svg { width: 16px; height: 16px; }
+  .send[disabled] { background: var(--fill); color: var(--label-2); }
+  .grading { display: flex; align-items: center; gap: 10px; color: var(--label-2); font: 15px var(--font); }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--fill); border-top-color: var(--wine); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-min" viewBox="0 0 16 16"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3.5M4 7.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<template id="t-anki">
+  <div class="anki">Was bedeutet CIA in der IT-Sicherheit?<hr>Confidentiality, Integrity, Availability<br>(Vertraulichkeit, Integrität, Verfügbarkeit)
+    <div class="btns"><span>Again</span><span>Hard</span><span>Good</span><span>Easy</span></div></div>
+</template>
+
+<template id="t-head-listen">
+  <div class="head">
+    <div class="meter" aria-hidden="true"><i style="height:8px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:6px"></i></div>
+    <div class="phase"><b>Hört zu</b><small>Heute 7 Karten</small></div>
+    <button class="icon-btn" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
+    <button class="icon-btn" aria-label="Minimieren"><svg><use href="#i-min"/></svg></button>
+    <button class="icon-btn" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>
+</template>
+
+<div class="board" id="light"></div>
+<div class="board" id="dark"></div>
+
+<script>
+const head = (phase, sub, meter = "listen") => `
+  <div class="head">
+    <div class="meter ${meter === "idle" ? "idle" : ""}" aria-hidden="true"><i style="height:${meter === "idle" ? 6 : 8}px"></i><i style="height:${meter === "idle" ? 6 : 16}px"></i><i style="height:${meter === "idle" ? 6 : 22}px"></i><i style="height:${meter === "idle" ? 6 : 12}px"></i><i style="height:6px"></i></div>
+    <div class="phase"><b>${phase}</b><small>${sub}</small></div>
+    <button class="icon-btn" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
+    <button class="icon-btn" aria-label="Minimieren"><svg><use href="#i-min"/></svg></button>
+    <button class="icon-btn" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>`;
+const foot = (ph, disabled = true) => `
+  <div class="foot"><div class="field">${ph}</div>
+  <button class="send" ${disabled ? "disabled" : ""} aria-label="Abschicken"><svg><use href="#i-up"/></svg></button></div>`;
+const rate = (pick, p) => `
+  <div class="rate">
+    ${[["again","Again","Nochmal"],["hard","Hard","Schwer"],["good","Good","Gut"],["easy","Easy","Einfach"]].map(([k,en,de]) =>
+      `<button class="${k} ${k === pick ? "pick" : ""}" style="${k === pick ? `--p:${p}%` : ""}"><span>${en}</span></button>`).join("")}
+  </div>`;
+
+const states = {
+  listen: { cap: "1 · Abfrage: das Mikro hört zu", html: head("Hört zu", "Heute 7 Karten") + `
+    <div class="body">
+      <div><div class="eyebrow">Frage</div><div class="question">Was bedeutet CIA in der IT-Sicherheit?</div></div>
+      <div class="heard">„Vertraulichkeit, Integrität und<span class="caret"></span>“</div>
+    </div>` + foot("Antwort tippen …") },
+  verdict: { cap: "2 · Bewertung: Good, übernimmt in 3 s", html: head("Übernimmt in 3 s", "„Nein“ oder Klick hält an", "idle") + `
+    <div class="body">
+      <div><div class="eyebrow">Frage</div><div class="question">Was bedeutet CIA in der IT-Sicherheit?</div></div>
+      <div><div class="eyebrow">Gesagt · 5 s</div><div class="answer">Vertraulichkeit, Integrität und Verfügbarkeit</div></div>
+      <div class="solution">Confidentiality, Integrity, Availability (Vertraulichkeit, Integrität, Verfügbarkeit)</div>
+      <div class="verdict good">
+        <div class="grade"><span class="word">Good</span><span class="ok"><svg width="14" height="14"><use href="#i-check"/></svg>richtig</span></div>
+        <div class="reason">Alle drei Begriffe korrekt genannt (Vertraulichkeit, Integrität, Verfügbarkeit). Die englischen Originalbezeichnungen wurden nicht genannt, aber das ist eine Nebensächlichkeit.</div>
+        <div class="disclosure">Verbesserungen <span>2 Tipps <svg width="12" height="12"><use href="#i-chev"/></svg></span></div>
+        <div class="disclosure">Erklärung <span><svg width="12" height="12"><use href="#i-chev"/></svg></span></div>
+        ${rate("good", 40)}
+      </div>
+    </div>` + foot("Feedback an Claude oder Befehl …") },
+  learned: { cap: "3 · Regel gemerkt, neu bewertet: Easy", html: head("Regel gemerkt", "„Okay“ übernimmt Easy", "idle") + `
+    <div class="body">
+      <div><div class="eyebrow">Frage</div><div class="question">Was bedeutet CIA in der IT-Sicherheit?</div></div>
+      <div class="verdict easy">
+        <div class="grade"><span class="word">Easy</span><span class="ok"><svg width="14" height="14"><use href="#i-check"/></svg>richtig</span></div>
+        <div class="rule"><div class="eyebrow">Neue Regel für diese Karte</div>Die englischen Begriffe Confidentiality, Integrity, Availability sind nicht erforderlich – die deutschen Entsprechungen genügen.</div>
+        <div class="reason">Alle drei deutschen Begriffe wurden vollständig und zügig in 5 Sekunden genannt. Gemäß Bewertungsregel genügen die deutschen Entsprechungen.</div>
+        <div class="disclosure-open"><b>Verbesserungen</b>Sehr gut – alle drei Schutzziele des CIA-Dreiecks wurden korrekt und ohne Zögern genannt.</div>
+        <div class="disclosure">Erklärung <span><svg width="12" height="12"><use href="#i-chev"/></svg></span></div>
+        ${rate("easy", 0)}
+      </div>
+    </div>` + foot("Feedback an Claude oder Befehl …") },
+};
+
+for (const theme of ["light", "dark"]) {
+  const board = document.getElementById(theme);
+  board.classList.add(`theme-${theme}`);
+  board.innerHTML = `<div class="caption">${theme === "light" ? "Hell" : "Dunkel"}</div>` +
+    Object.values(states).map((s) => `<div><div class="caption" style="margin-bottom:8px">${s.cap}</div>
+      <div class="stage">${document.getElementById("t-anki").innerHTML}<div class="panel">${s.html}</div></div></div>`).join("");
+}
+</script>
+</body>
+</html>

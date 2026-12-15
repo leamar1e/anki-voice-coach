@@ -1,12 +1,14 @@
 import js from "@eslint/js";
 import globals from "globals";
+import tseslint from "typescript-eslint";
 
-export default [
+export default tseslint.config(
   // Bundles are build output; src/ is what gets linted.
-  { ignores: ["extension/background.js", "extension/content.js", "extension/options.js", "test-results/", "playwright-report/"] },
+  { ignores: ["extension/*.js", "test-results/", "playwright-report/", "design/"] },
   js.configs.recommended,
+  ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.js"],
+    files: ["src/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
   },
   {
@@ -15,9 +17,9 @@ export default [
   },
   {
     rules: {
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       eqeqeq: ["error", "smart"],
       "prefer-const": "error",
     },
   },
-];
+);
