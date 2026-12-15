@@ -367,7 +367,7 @@
         $(".start").textContent = active ? "Pause" : "Start";
         const total = s.again + s.hard + s.good + s.easy;
         $(".stats").textContent = total ? `Heute: ${total} Karten \xB7 Nochmal ${s.again} \xB7 Schwer ${s.hard} \xB7 Gut ${s.good} \xB7 Einfach ${s.easy}` : "";
-        $(".typed").placeholder = phase === "confirming" ? "Feedback an Claude (z. B. \u201EJahreszahl muss ich nicht wissen\u201C) oder Befehl \u2026" : "Antwort tippen \u2026";
+        $(".typed").placeholder = phase === "confirming" ? "Feedback an Claude oder Befehl \u2026" : "Antwort tippen \u2026";
       }
     };
     $(".mic").addEventListener("click", onMic);

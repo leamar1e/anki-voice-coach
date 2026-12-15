@@ -144,7 +144,7 @@ export function createPanel({ getView, onMic, onStartPause, onOptions, onRate, o
       $(".start").textContent = active ? "Pause" : "Start";
       const total = s.again + s.hard + s.good + s.easy;
       $(".stats").textContent = total ? `Heute: ${total} Karten · Nochmal ${s.again} · Schwer ${s.hard} · Gut ${s.good} · Einfach ${s.easy}` : "";
-      $(".typed").placeholder = phase === "confirming" ? "Feedback an Claude (z. B. „Jahreszahl muss ich nicht wissen“) oder Befehl …" : "Antwort tippen …";
+      $(".typed").placeholder = phase === "confirming" ? "Feedback an Claude oder Befehl …" : "Antwort tippen …";
     },
   };
 

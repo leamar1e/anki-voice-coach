@@ -1,0 +1,37 @@
+{
+  "card": {
+    "front": "Was bedeutet CIA in der IT-Sicherheit?",
+    "back": "Confidentiality, Integrity, Availability (Vertraulichkeit, Integrität, Verfügbarkeit)",
+    "answer": "Vertraulichkeit, Integrität und Verfügbarkeit",
+    "seconds": 5
+  },
+  "grade": {
+    "ok": true,
+    "result": {
+      "correct": true,
+      "reason": "Alle drei Begriffe korrekt genannt (Vertraulichkeit, Integrität, Verfügbarkeit). Die englischen Originalbezeichnungen wurden nicht genannt, aber das ist eine Nebensächlichkeit.",
+      "improve": "• Merke dir auch die englischen Begriffe: Confidentiality, Integrity, Availability – das CIA-Akronym leitet sich davon ab.\n• Eselsbrücke: CIA = C-I-A wie beim amerikanischen Geheimdienst, aber hier steht jeder Buchstabe für einen Schutzbedarf.",
+      "feedback": "Sehr gut, alle drei Schutzziele richtig genannt! Für ein 'Easy' wären noch die englischen Begriffe Confidentiality, Integrity und Availability hilfreich.",
+      "explanation": "Das CIA-Triad ist das grundlegende Sicherheitsmodell der IT-Sicherheit. Confidentiality (Vertraulichkeit) bedeutet, dass Informationen nur für autorisierte Personen zugänglich sind. Integrity (Integrität) stellt sicher, dass Daten vollständig und unverändert bleiben. Availability (Verfügbarkeit) garantiert, dass Systeme und Daten für berechtigte Nutzer jederzeit zugänglich sind. Dieses Modell bildet die Grundlage für viele Sicherheitsstandards und -richtlinien.",
+      "rating": "good",
+      "rulesApplied": 0
+    }
+  },
+  "learn": {
+    "ok": true,
+    "learned": {
+      "scope": "card",
+      "rule": "Die englischen Begriffe Confidentiality, Integrity, Availability sind nicht erforderlich – die deutschen Entsprechungen Vertraulichkeit, Integrität, Verfügbarkeit genügen.",
+      "ack": "Verstanden, für diese Karte reichen die deutschen Begriffe – die englischen Originale musst du nicht nennen."
+    },
+    "result": {
+      "correct": true,
+      "reason": "Alle drei deutschen Begriffe (Vertraulichkeit, Integrität, Verfügbarkeit) wurden vollständig und zügig in 5 Sekunden genannt. Gemäß Bewertungsregel genügen die deutschen Entsprechungen.",
+      "improve": "• Sehr gut – alle drei Schutzziele des CIA-Dreiecks wurden korrekt und ohne Zögern genannt.",
+      "feedback": "Perfekt! Alle drei Begriffe des CIA-Dreiecks – Vertraulichkeit, Integrität und Verfügbarkeit – waren vollständig und korrekt.",
+      "explanation": "Das CIA-Dreieck ist das grundlegende Schutzzielemodell der IT-Sicherheit. Vertraulichkeit bedeutet, dass Informationen nur für autorisierte Personen zugänglich sind. Integrität stellt sicher, dass Daten vollständig und unverändert bleiben. Verfügbarkeit garantiert, dass Systeme und Daten für berechtigte Nutzer zugänglich sind, wenn sie benötigt werden. Diese drei Ziele bilden die Basis für nahezu alle Sicherheitskonzepte und -maßnahmen in der IT.",
+      "rating": "easy",
+      "rulesApplied": 1
+    }
+  }
+}

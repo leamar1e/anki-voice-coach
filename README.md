@@ -1,8 +1,23 @@
-# Anki Voice Coach
+<h1><img src="extension/icons/icon-128.png" alt="" width="40" height="40" align="top"> Anki Voice Coach</h1>
 
 [![CI](https://github.com/leamar1e/anki-voice-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/leamar1e/anki-voice-coach/actions/workflows/ci.yml)
 
 Chrome-Erweiterung zum Lernen von AnkiWeb-Karten per Sprache. Sie liest die Frage vor und hört die gesprochene Antwort. Claude vergleicht die Antwort mit der Rückseite und bewertet sie mit Again, Hard, Good oder Easy. Anschließend klickt die Erweiterung den passenden Knopf in AnkiWeb, damit die Bewertung wie gewohnt in der Sammlung landet.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/panel-question.png" alt="Panel beim Abfragen: die Frage, darüber die gerade erkannte Sprache"></td>
+    <td width="33%"><img src="docs/screenshots/panel-verdict.png" alt="Bewertung „Good“ mit Begründung, Verbesserungstipps und Erklärung"></td>
+    <td width="33%"><img src="docs/screenshots/panel-learned.png" alt="Nach dem Feedback „Merk dir: …“ neue Regel in der CLAUDE.md und neue Bewertung „Easy“"></td>
+  </tr>
+  <tr>
+    <td>Die Frage ist vorgelesen, das Mikrofon hört zu.</td>
+    <td>Claude bewertet die gesprochene Antwort mit Good und begründet das.</td>
+    <td>Nach „Merk dir: Die deutschen Begriffe reichen“ speichert Claude eine Regel und bewertet neu mit Easy.</td>
+  </tr>
+</table>
+
+Die Bewertungstexte in den Screenshots sind eine echte Antwort von Claude Sonnet 4.6. Die Lernseite ist die Testseite aus `test/mock-ankiweb.html`.
 
 ## Warum eine Erweiterung und keine eigene App
 
@@ -151,5 +166,7 @@ npm run lint && npm test
 ```bash
 npx playwright install chromium && npm run test:e2e
 ```
+
+Die Screenshots oben entstehen mit `npm run build && npm run screenshots` auf der Testseite. Die Antwort von Claude kommt dabei aus `docs/screenshots/demo-result.json`, damit die Bilder gleich bleiben.
 
 Zum Ausprobieren im Browser `python3 -m http.server 8765` starten und `http://localhost:8765/test/mock-ankiweb.html` öffnen. In der Konsole simuliert `__avc.onUtterance("Paris")` eine gesprochene Antwort.
