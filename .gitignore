@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 test-results/
 playwright-report/
+design/icon/renders/
+design/icon/png/
+design/icon/*-v[0-9]*.svg

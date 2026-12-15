@@ -3,6 +3,12 @@
   "name": "Anki Voice Coach",
   "version": "0.3.0",
   "description": "Lerne deine AnkiWeb-Karten per Stimme – Claude korrigiert deine Antwort und bewertet mit Again/Hard/Good/Easy.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": [
     "storage",
     "scripting"
@@ -32,6 +38,10 @@
   ],
   "options_page": "options.html",
   "action": {
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    },
     "default_title": "Anki Voice Coach – auf AnkiWeb: starten/pausieren, sonst Einstellungen"
   },
   "commands": {
