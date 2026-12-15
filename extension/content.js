@@ -762,10 +762,10 @@
   // src/lib/settings.js
   var DEFAULT_SETTINGS = {
     apiKey: "",
-    // "direct": api.anthropic.com with x-api-key. "proxy": a local gateway with
-    // Authorization: Bearer.
+    // "direct": api.anthropic.com with x-api-key. "proxy": a local gateway that
+    // speaks the Anthropic API, with Authorization: Bearer.
     connection: "direct",
-    baseUrl: "http://localhost:6655/anthropic",
+    baseUrl: "",
     model: "claude-opus-5-5",
     effort: "low",
     lang: "de-DE",

@@ -2,10 +2,10 @@
   // src/lib/settings.js
   var DEFAULT_SETTINGS = {
     apiKey: "",
-    // "direct": api.anthropic.com with x-api-key. "proxy": a local gateway with
-    // Authorization: Bearer.
+    // "direct": api.anthropic.com with x-api-key. "proxy": a local gateway that
+    // speaks the Anthropic API, with Authorization: Bearer.
     connection: "direct",
-    baseUrl: "http://localhost:6655/anthropic",
+    baseUrl: "",
     model: "claude-opus-5-5",
     effort: "low",
     lang: "de-DE",
@@ -22,10 +22,14 @@
       ["claude-sonnet-5-5", "Claude Sonnet 5.5 (schneller, g\xFCnstiger)"],
       ["claude-haiku-5-5", "Claude Haiku 5.5 (am schnellsten, am g\xFCnstigsten)"]
     ],
+    // Gateways often lag behind the API, so older models are offered too.
     proxy: [
-      ["claude-sonnet-4-6", "Claude Sonnet 4.6 (empfohlen)"],
-      ["claude-opus-4-8", "Claude Opus 4.8 (gr\xFCndlich, langsamer)"],
-      ["claude-haiku-4-5", "Claude Haiku 4.5 (am schnellsten)"]
+      ["claude-opus-5-5", "Claude Opus 5.5"],
+      ["claude-sonnet-5-5", "Claude Sonnet 5.5"],
+      ["claude-haiku-5-5", "Claude Haiku 5.5"],
+      ["claude-opus-4-8", "Claude Opus 4.8"],
+      ["claude-sonnet-4-6", "Claude Sonnet 4.6"],
+      ["claude-haiku-4-5", "Claude Haiku 4.5"]
     ]
   };
 
@@ -49,7 +53,7 @@
     const k = $("apiKey").value.trim();
     const hint = $("keyHint");
     if (!k || $("connection").value === "proxy") hint.textContent = "";
-    else if (!k.startsWith("sk-ant-api")) hint.textContent = "\u26A0 Ein Claude-API-Key beginnt mit \u201Esk-ant-api\u2026\u201C. F\xFCr Hai Proxy oben \u201ELokaler Proxy\u201C w\xE4hlen.";
+    else if (!k.startsWith("sk-ant-api")) hint.textContent = "\u26A0 Ein Claude-API-Key beginnt mit \u201Esk-ant-api\u2026\u201C. F\xFCr den Token eines Proxys oben \u201ELokaler Proxy\u201C w\xE4hlen.";
     else if (k.length < 80) hint.textContent = "\u26A0 Der Key ist zu kurz (" + k.length + " Zeichen). Wurde er vollst\xE4ndig kopiert?";
     else hint.textContent = "Format sieht gut aus.";
   }

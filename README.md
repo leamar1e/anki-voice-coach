@@ -24,7 +24,7 @@ npm install && npm run build
 Es gibt zwei Wege:
 
 - Anthropic direkt: ein API-Key von [console.anthropic.com](https://console.anthropic.com) (beginnt mit `sk-ant-api…`). Ein Claude-Pro-Abo enthält keinen API-Zugang.
-- Lokaler Proxy: ein Gateway auf deinem Rechner, wie ihn auch Claude Code nutzen kann. Als Adresse trägst du den Wert von `ANTHROPIC_BASE_URL` ein (zum Beispiel `http://localhost:6655/anthropic`), als Token den von `ANTHROPIC_AUTH_TOKEN`. Der Token geht als `Authorization: Bearer …` an den Proxy.
+- Lokaler Proxy: ein Gateway auf deinem Rechner, das die Anthropic-API nachbildet, zum Beispiel LiteLLM. Als Adresse trägst du den Wert von `ANTHROPIC_BASE_URL` ein (zum Beispiel `http://localhost:4000`), als Token den von `ANTHROPIC_AUTH_TOKEN`. Der Token geht als `Authorization: Bearer …` an den Proxy.
 
 „Verbindung testen“ prüft Adresse, Key und Modell, bevor du speicherst.
 
@@ -88,7 +88,7 @@ Fehler der Spracherkennung, etwa falsch erkannte Fachbegriffe, zählen nicht. Es
 ## Einstellungen
 
 - Verbindung: Anthropic direkt oder lokaler Proxy
-- Modell: direkt Opus 5.5, Sonnet 5.5 oder Haiku 5.5, über den Proxy Sonnet 4.6, Opus 4.8 oder Haiku 4.5
+- Modell: direkt Opus 5.5, Sonnet 5.5 oder Haiku 5.5. Über einen Proxy zusätzlich Opus 4.8, Sonnet 4.6 und Haiku 4.5, weil Gateways oft nicht die neuesten Modelle anbieten.
 - Denk-Aufwand: „niedrig“ reicht für Karteikarten und antwortet am schnellsten
 - Sprache für Spracherkennung und Vorlesen
 - Sprechpause bis zum Abschicken, Auto-Übernahme, Vorlese-Tempo, was vorgelesen wird

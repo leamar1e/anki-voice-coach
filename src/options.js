@@ -25,7 +25,7 @@ function keyHint() {
   const k = $("apiKey").value.trim();
   const hint = $("keyHint");
   if (!k || $("connection").value === "proxy") hint.textContent = "";
-  else if (!k.startsWith("sk-ant-api")) hint.textContent = "⚠ Ein Claude-API-Key beginnt mit „sk-ant-api…“. Für Hai Proxy oben „Lokaler Proxy“ wählen.";
+  else if (!k.startsWith("sk-ant-api")) hint.textContent = "⚠ Ein Claude-API-Key beginnt mit „sk-ant-api…“. Für den Token eines Proxys oben „Lokaler Proxy“ wählen.";
   else if (k.length < 80) hint.textContent = "⚠ Der Key ist zu kurz (" + k.length + " Zeichen). Wurde er vollständig kopiert?";
   else hint.textContent = "Format sieht gut aus.";
 }

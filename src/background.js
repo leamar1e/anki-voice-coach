@@ -1,7 +1,7 @@
 // Service worker: holds the API key and talks to Claude.
 // Bundled with esbuild into extension/background.js (npm run build).
 import Anthropic from "@anthropic-ai/sdk";
-import { DEFAULT_SETTINGS } from "./lib/settings.js";
+import { DEFAULT_SETTINGS, proxyBaseUrl } from "./lib/settings.js";
 import { CLAUDE_MD_TEMPLATE, appendRule, rulesBlock, rulesForCard } from "./lib/claudeMd.js";
 import { RATINGS, extractJson, normalizeGrade, supportsEffort, supportsFallbacks } from "./lib/grading.js";
 
@@ -45,7 +45,7 @@ function makeClient(settings, overrides = {}) {
   // Runs in the extension's service worker; the key never reaches AnkiWeb.
   const opts = { dangerouslyAllowBrowser: true };
   if (s.connection === "proxy") {
-    opts.baseURL = (s.baseUrl || "").replace(/\/+$/, "");
+    opts.baseURL = proxyBaseUrl(s.baseUrl);
     opts.authToken = s.apiKey;
     opts.apiKey = null;
   } else {

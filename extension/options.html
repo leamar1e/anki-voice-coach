@@ -29,13 +29,13 @@
   <label for="connection">Verbindung</label>
   <select id="connection">
     <option value="direct">Anthropic direkt (api.anthropic.com, API-Key)</option>
-    <option value="proxy">Lokaler Proxy (z. B. Hai Proxy, Bearer-Token)</option>
+    <option value="proxy">Lokaler Proxy (Anthropic-kompatibel, Bearer-Token)</option>
   </select>
 
   <div id="proxyBox">
     <label for="baseUrl">Proxy-Adresse</label>
-    <input id="baseUrl" type="text" placeholder="http://localhost:6655/anthropic" />
-    <div class="hint">Die Adresse, die auch Claude Code als ANTHROPIC_BASE_URL nutzt (ohne /v1).</div>
+    <input id="baseUrl" type="text" placeholder="http://localhost:4000" />
+    <div class="hint">Ein Gateway auf deinem Rechner, das die Anthropic-API nachbildet, zum Beispiel LiteLLM. Trag die Adresse ohne /v1 ein, also dieselbe, die auch Claude Code als ANTHROPIC_BASE_URL nutzt.</div>
   </div>
 
   <label for="apiKey" id="keyLabel">Claude API-Key</label>
