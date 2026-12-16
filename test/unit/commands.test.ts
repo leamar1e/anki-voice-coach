@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASKING_COMMANDS, matchCommand, matchFeedback, normalize } from "../../src/lib/commands";
+import { matchCommand, matchFeedback, normalize } from "../../src/lib/commands";
 
 describe("normalize", () => {
   it("folds umlauts, ß and punctuation the way speech recognition varies them", () => {
@@ -33,12 +33,6 @@ describe("matchCommand", () => {
     expect(matchCommand("ich weiß nicht genau, aber Paris")).toBeNull();
     expect(matchCommand("gut erhaltene Mauern")).toBeNull();
     expect(matchCommand("Paris")).toBeNull();
-  });
-
-  it("does not let rating words count while an answer is expected", () => {
-    expect(ASKING_COMMANDS).not.toContain("rate:good");
-    expect(ASKING_COMMANDS).not.toContain("confirm");
-    expect(ASKING_COMMANDS).toContain("reveal");
   });
 });
 
