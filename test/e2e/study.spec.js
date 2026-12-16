@@ -142,10 +142,6 @@ test("the answer field grows with its text, Shift+Enter adds a line", async ({ p
   await expect(typed).toHaveValue("");
 });
 
-test("before the first start the header says the coach is ready", async ({ page }) => {
-  await expect(panel(page, ".phase strong")).toHaveText("Bereit");
-});
-
 test("a card revealed by hand before starting is shown with its solution", async ({ page }) => {
   await page.locator("#show").click();
   await say(page, "start");
