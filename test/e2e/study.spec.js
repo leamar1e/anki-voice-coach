@@ -42,19 +42,13 @@ async function start(page) {
 
 test("a spoken correct answer is graded Good and rated after the countdown", async ({ page }) => {
   await start(page);
-  await say(page, "Paris");
+  await speak(page, "Paris");
   await expect(panel(page, ".grade-word")).toHaveText("Good");
   await expect(panel(page, ".reason")).toHaveText("Du hast den Kernbegriff genannt.");
   await expect(panel(page, ".phase")).toContainText("Übernimmt in");
   await expect(panel(page, ".rating.suggested")).toHaveText("Good");
   await expect.poll(() => ratings(page), { timeout: 6000 }).toEqual(["Good"]);
   await expect(panel(page, ".question")).toHaveText("Was bedeutet CIA in der IT-Sicherheit?");
-});
-
-test("an answer from the speech recognizer is graded after the speech pause", async ({ page }) => {
-  await start(page);
-  await speak(page, "Paris");
-  await expect(panel(page, ".grade-word")).toHaveText("Good");
 });
 
 test("'Keine Ahnung' reveals the answer and suggests Again", async ({ page }) => {
