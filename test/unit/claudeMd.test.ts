@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLAUDE_MD_TEMPLATE, appendRule, cardTitle, rulesBlock, rulesForCard } from "../../src/lib/claudeMd";
+import { CLAUDE_MD_TEMPLATE, appendRule, cardTitle, listRules, rulesBlock, rulesForCard } from "../../src/lib/claudeMd";
 
 const FRONT = "Was ist das   Orange Book?\n(Sicherheit)";
 
@@ -56,5 +56,24 @@ describe("rulesBlock", () => {
   it("lists card rules before global ones", () => {
     const block = rulesBlock({ global: ["- g"], card: ["- c"] });
     expect(block.indexOf("- c")).toBeLessThan(block.indexOf("- g"));
+  });
+});
+
+describe("listRules", () => {
+  it("lists global and card rules in document order", () => {
+    const md = appendRule(appendRule(CLAUDE_MD_TEMPLATE, "global", FRONT, "Tippfehler ignorieren"), "card", FRONT, "Jahreszahl egal");
+    expect(listRules(md)).toEqual([
+      { scope: "global", card: null, text: "Tippfehler ignorieren" },
+      { scope: "card", card: "Was ist das Orange Book? (Sicherheit)", text: "Jahreszahl egal" },
+    ]);
+  });
+
+  it("skips bullets outside the rule sections of a hand-edited file", () => {
+    const md = "# Notizen\n- keine Regel\n\n## Allgemeine Regeln\n* Sternchen zählt auch\n\n## Sonstiges\n- auch keine Regel";
+    expect(listRules(md)).toEqual([{ scope: "global", card: null, text: "Sternchen zählt auch" }]);
+  });
+
+  it("is empty for the template", () => {
+    expect(listRules(CLAUDE_MD_TEMPLATE)).toEqual([]);
   });
 });
