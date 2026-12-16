@@ -65,6 +65,7 @@
           if (msg.type === "getSettings") return { apiKey: "set", lang: "de-DE", autoConfirmSeconds: 3, answerPauseSeconds: 0.5, readQuestion: false, speakFeedback: false, readAnswer: false, speechRate: 1 };
           if (msg.type === "learn") {
             window.lastLearn = msg.payload;
+            if (window.mockLearnDelay) await new Promise((r) => setTimeout(r, window.mockLearnDelay));
             return { ok: true, learned: { scope: "card", rule: "Regel aus: " + msg.payload.feedback, ack: "Gemerkt." },
               result: { rating: "good", correct: true, reason: "Laut Bewertungsregel reicht das.", improve: "", feedback: "Passt.", explanation: "", rulesApplied: 1 } };
           }

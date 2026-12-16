@@ -1602,6 +1602,11 @@ Du kannst sie hier frei bearbeiten. Lass die \xDCberschriften (##, ###) so stehe
   }
   function RulesSection() {
     const editing = useSignal(false);
+    const draft = useSignal("");
+    const toggleEditing = () => {
+      if (!editing.value) draft.value = claudeMd.value;
+      editing.value = !editing.value;
+    };
     const count = listRules(claudeMd.value).length;
     const importFile = async (input) => {
       const file = input.files?.[0];
@@ -1614,7 +1619,7 @@ Du kannst sie hier frei bearbeiten. Lass die \xDCberschriften (##, ###) so stehe
         title: `Gelernte Regeln \xB7 ${count}`,
         note: "Claude formuliert aus Feedback wie \u201EMerk dir: die Jahreszahl ist egal\u201C eine Regel und h\xE4lt sich bei sp\xE4teren Bewertungen daran.",
         actions: /* @__PURE__ */ a4($, { children: [
-          /* @__PURE__ */ a4(Button, { onClick: () => editing.value = !editing.value, children: editing.value ? "Als Liste anzeigen" : "Als Text bearbeiten" }),
+          /* @__PURE__ */ a4(Button, { onClick: toggleEditing, children: editing.value ? "Als Liste anzeigen" : "Als Text bearbeiten" }),
           /* @__PURE__ */ a4(Button, { onClick: () => downloadText("CLAUDE.md", claudeMd.value), children: "CLAUDE.md exportieren" }),
           /* @__PURE__ */ a4("label", { class: "button", children: [
             "Importieren \u2026",
@@ -1627,8 +1632,9 @@ Du kannst sie hier frei bearbeiten. Lass die \xDCberschriften (##, ###) so stehe
             class: "markdown",
             "aria-label": "CLAUDE.md bearbeiten",
             spellcheck: false,
-            value: claudeMd.value,
-            onChange: (e4) => updateClaudeMd(e4.currentTarget.value)
+            value: draft.value,
+            onInput: (e4) => draft.value = e4.currentTarget.value,
+            onChange: () => updateClaudeMd(draft.value)
           }
         ) : /* @__PURE__ */ a4(RuleList, {})
       }

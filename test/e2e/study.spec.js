@@ -147,3 +147,43 @@ test("the answer field grows with its text, Shift+Enter adds a line", async ({ p
   await expect(panel(page, ".answer")).toContainText("Zeile eins");
   await expect(typed).toHaveValue("");
 });
+
+test("before the first start the header says the coach is ready", async ({ page }) => {
+  await expect(panel(page, ".phase strong")).toHaveText("Bereit");
+});
+
+test("a card revealed by hand before starting is shown with its solution", async ({ page }) => {
+  await page.locator("#show").click();
+  await say(page, "start");
+  await expect(panel(page, ".question")).toHaveText("Hauptstadt von Frankreich?");
+  await expect(panel(page, ".solution")).toHaveText("Paris");
+});
+
+test("spoken feedback after grading stays visible as heard text", async ({ page }) => {
+  await start(page);
+  await speak(page, "Paris");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
+  await page.evaluate(() => { window.mockLearnDelay = 800; });
+  await speak(page, "Merk dir das Land reicht");
+  await expect(panel(page, ".heard")).toContainText("Merk dir das Land reicht");
+});
+
+test("the verdict scrolls into view when a long card is graded", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await page.evaluate(() => {
+    // Top-level declarations of the mock page.
+    // eslint-disable-next-line no-undef
+    cards[0] = { q: "Lange Frage? ".repeat(80), a: "Paris" };
+    // eslint-disable-next-line no-undef
+    showQuestion();
+  });
+  await say(page, "start");
+  await say(page, "Paris");
+  await expect(panel(page, ".grade-word")).toHaveText("Good");
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.querySelector("#anki-voice-coach-host").shadowRoot;
+    const body = root.querySelector(".body").getBoundingClientRect();
+    const verdict = root.querySelector(".verdict").getBoundingClientRect();
+    return verdict.top >= body.top && verdict.top < body.bottom;
+  })).toBe(true);
+});

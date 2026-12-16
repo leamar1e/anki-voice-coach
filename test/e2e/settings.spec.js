@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
           get: async (defaults) => ({ ...defaults, ...window.stored }),
           set: async (changes) => Object.assign(window.stored, changes),
         },
-        onChanged: { addListener() {} },
+        onChanged: { addListener: (listener) => (window.storageListener = listener) },
       },
       runtime: { sendMessage: async () => ({ ok: false, error: "Anthropic hat den Key/Token abgelehnt (401)." }) },
     };
@@ -51,4 +51,12 @@ test("learned rules are listed and can be edited as text", async ({ page }) => {
   await page.getByRole("button", { name: "Als Liste anzeigen" }).click();
   await expect(page.getByText("Jahreszahlen sind egal")).toBeVisible();
   expect((await stored(page)).claudeMd).toContain("Jahreszahlen sind egal");
+});
+
+test("a rule learned elsewhere does not overwrite text being edited", async ({ page }) => {
+  await page.getByRole("button", { name: "Als Text bearbeiten" }).click();
+  const editor = page.getByLabel("CLAUDE.md bearbeiten");
+  await editor.fill("## Allgemeine Regeln\n- Meine ungespeicherte Regel\n");
+  await page.evaluate(() => window.storageListener({ claudeMd: { newValue: "## Allgemeine Regeln\n- Von Claude gelernt\n" } }));
+  await expect(editor).toHaveValue(/Meine ungespeicherte Regel/);
 });

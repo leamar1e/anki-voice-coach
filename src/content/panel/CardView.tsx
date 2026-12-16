@@ -6,7 +6,10 @@ export function CardView({ state }: { state: CoachState }) {
   const heard = state.heard.value;
   const answer = state.answer.value;
   const back = state.back.value;
-  const showHeard = state.phase.value === "asking" && heard.text;
+  // While answering, the heard text replaces the answer; afterwards it shows
+  // spoken feedback and commands below the solution.
+  const answering = state.phase.value === "asking";
+  const showHeard = answering && heard.text;
 
   if (!front) {
     return <p class="empty">Der Coach liest die Karte vor, hört die Antwort und lässt Claude bewerten.</p>;
@@ -33,6 +36,11 @@ export function CardView({ state }: { state: CoachState }) {
           <p class="eyebrow">Lösung</p>
           <p class="solution">{back}</p>
         </div>
+      )}
+      {!answering && heard.text && heard.text !== answer && (
+        <p class="heard" data-interim={heard.interim}>
+          Gehört: „{heard.text}“
+        </p>
       )}
     </section>
   );

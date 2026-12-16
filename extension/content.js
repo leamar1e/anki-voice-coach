@@ -448,6 +448,15 @@
     var o5 = r2.__H || (r2.__H = { __: [], __h: [] });
     return o5.__[u4] || (o5.__[u4] = {});
   }
+  function y2(n3, t4) {
+    var u4 = m2(3);
+    !e2.__s && C2(u4.__H, t4) && (u4.__P = true, u4.__ = n3, u4.u = t4, r2.__H.__h.push(u4));
+  }
+  function _2(n3) {
+    return i2 = 5, A2(function() {
+      return { current: n3 };
+    }, []);
+  }
   function A2(n3, t4) {
     var r5 = m2(7);
     return C2(r5.__H, t4) && (r5.__ = n3(), r5.__H = t4), r5.__;
@@ -735,7 +744,7 @@
       }
     }
   } });
-  function y2(i4, t4) {
+  function y3(i4, t4) {
     return new l3(i4, t4);
   }
   function w2(i4) {
@@ -754,7 +763,7 @@
       }
     }
   }
-  function _2(i4) {
+  function _3(i4) {
     var t4 = i4.s, n3 = void 0;
     while (void 0 !== t4) {
       var r5 = t4.p;
@@ -805,7 +814,7 @@
       this.i++;
     }
     o3 = i4;
-    _2(this);
+    _3(this);
     this.f &= -2;
     return true;
   };
@@ -870,7 +879,7 @@
   }
   function g3(i4) {
     if (o3 !== this) throw new Error("Out-of-order effect");
-    _2(this);
+    _3(this);
     o3 = i4;
     this.f &= -2;
     try {
@@ -1074,7 +1083,7 @@
     n3(i4);
   });
   function S3(n3, i4, r5, t4) {
-    var o5 = i4 in n3 && void 0 === n3.ownerSVGElement, f5 = y2(r5);
+    var o5 = i4 in n3 && void 0 === n3.ownerSVGElement, f5 = y3(r5);
     return { o: function(n4, i5) {
       f5.value = n4;
       t4 = i5;
@@ -1152,7 +1161,7 @@
   };
   function useSignal(n3, i4) {
     return A2(function() {
-      return y2(n3, i4);
+      return y3(n3, i4);
     }, []);
   }
   var F2 = function(n3) {
@@ -1368,14 +1377,16 @@
         setStatus("Keine Karte gefunden. In AnkiWeb einen Stapel zum Lernen \xF6ffnen.");
         return speak("Ich finde keine Karte. Vielleicht bist du f\xFCr heute fertig.");
       }
+      const card = page.readCard();
       if (pageState2 === "answer") {
-        session.lastResult = null;
+        showCard(card.front ?? card.full);
+        session.back = card.back ?? "";
+        state.back.value = session.back;
         session.go("confirming");
         setStatus("Antwort ist schon aufgedeckt \u2013 Bewertung sagen.");
         return;
       }
       if (!session.go("asking")) return;
-      const card = page.readCard();
       showCard(card.front ?? card.full);
       if (getSettings().readQuestion) await speak(session.front);
       session.shownAt = Date.now();
@@ -1527,7 +1538,8 @@
     const heard = state.heard.value;
     const answer = state.answer.value;
     const back = state.back.value;
-    const showHeard = state.phase.value === "asking" && heard.text;
+    const answering = state.phase.value === "asking";
+    const showHeard = answering && heard.text;
     if (!front) {
       return /* @__PURE__ */ a4("p", { class: "empty", children: "Der Coach liest die Karte vor, h\xF6rt die Antwort und l\xE4sst Claude bewerten." });
     }
@@ -1548,6 +1560,11 @@
       back && /* @__PURE__ */ a4("div", { children: [
         /* @__PURE__ */ a4("p", { class: "eyebrow", children: "L\xF6sung" }),
         /* @__PURE__ */ a4("p", { class: "solution", children: back })
+      ] }),
+      !answering && heard.text && heard.text !== answer && /* @__PURE__ */ a4("p", { class: "heard", "data-interim": heard.interim, children: [
+        "Geh\xF6rt: \u201E",
+        heard.text,
+        "\u201C"
       ] })
     ] });
   }
@@ -1933,7 +1950,7 @@
     const countdown = state.countdown.value;
     switch (state.phase.value) {
       case "idle":
-        return state.active.value ? "Keine Karte" : "Pausiert";
+        return state.active.value ? "Keine Karte" : "Bereit";
       case "asking":
         return state.listening.value ? "H\xF6rt zu" : "Mikrofon aus";
       case "grading":
@@ -1966,9 +1983,9 @@
     const active = state.active.value;
     return /* @__PURE__ */ a4("header", { class: "head", children: [
       /* @__PURE__ */ a4(MicMeter, { listening: state.listening.value, onToggle: actions.onToggleMic }),
-      /* @__PURE__ */ a4("div", { class: "phase", role: "status", children: [
+      /* @__PURE__ */ a4("div", { class: "phase", children: [
         /* @__PURE__ */ a4("strong", { children: phaseTitle(state) }),
-        /* @__PURE__ */ a4("span", { children: state.status.value })
+        /* @__PURE__ */ a4("span", { role: "status", children: state.status.value })
       ] }),
       /* @__PURE__ */ a4(IconButton, { label: "Einstellungen", icon: Settings, onClick: actions.onOpenOptions }),
       /* @__PURE__ */ a4(
@@ -1995,7 +2012,7 @@
           type: "button",
           class: clsx_default("rating", isSuggested && "suggested"),
           "data-rating": rating,
-          "aria-pressed": isSuggested,
+          "aria-label": isSuggested ? `${RATING_NAME[rating]}, Vorschlag von Claude` : RATING_NAME[rating],
           style: { "--progress": `${progress}%` },
           onClick: () => onRate(rating),
           children: RATING_NAME[rating]
@@ -2033,9 +2050,11 @@
     ] });
   }
   function Verdict({ result, learned }) {
+    const section = _2(null);
+    y2(() => section.current?.scrollIntoView({ block: "start", behavior: "smooth" }), [result]);
     const tips = tipsOf(result.improve);
     const reason = result.reason || result.feedback;
-    return /* @__PURE__ */ a4("section", { class: "verdict", "data-rating": result.rating, "aria-label": "Bewertung von Claude", children: [
+    return /* @__PURE__ */ a4("section", { ref: section, class: "verdict", "data-rating": result.rating, "aria-label": "Bewertung von Claude", children: [
       /* @__PURE__ */ a4("div", { class: "grade", children: [
         /* @__PURE__ */ a4("h2", { class: "grade-word", children: RATING_NAME[result.rating] }),
         /* @__PURE__ */ a4("span", { class: "grade-check", children: [
@@ -2122,7 +2141,7 @@
           if (result.isFinal) onFinal(transcript.trim());
           else interim += transcript;
         }
-        onInterim(interim);
+        if (interim) onInterim(interim);
       };
       rec.onerror = (event) => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -2193,20 +2212,20 @@
   // src/content/state.ts
   function createCoachState() {
     return {
-      phase: y2("idle"),
-      active: y2(false),
-      listening: y2(false),
-      minimized: y2(false),
+      phase: y3("idle"),
+      active: y3(false),
+      listening: y3(false),
+      minimized: y3(false),
       // One line under the phase in the header: what happens next.
-      status: y2("\u201EStart\u201C sagen oder auf Start klicken."),
-      heard: y2({ text: "", interim: false }),
-      front: y2(""),
-      back: y2(""),
-      answer: y2(""),
-      result: y2(null),
-      learned: y2(null),
-      countdown: y2(null),
-      stats: y2({ again: 0, hard: 0, good: 0, easy: 0 })
+      status: y3("\u201EStart\u201C sagen oder auf Start klicken."),
+      heard: y3({ text: "", interim: false }),
+      front: y3(""),
+      back: y3(""),
+      answer: y3(""),
+      result: y3(null),
+      learned: y3(null),
+      countdown: y3(null),
+      stats: y3({ again: 0, hard: 0, good: 0, easy: 0 })
     };
   }
 

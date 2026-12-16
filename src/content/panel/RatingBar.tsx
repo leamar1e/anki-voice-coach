@@ -26,7 +26,7 @@ export function RatingBar({ suggested, countdown, onRate }: RatingBarProps) {
             type="button"
             class={clsx("rating", isSuggested && "suggested")}
             data-rating={rating}
-            aria-pressed={isSuggested}
+            aria-label={isSuggested ? `${RATING_NAME[rating]}, Vorschlag von Claude` : RATING_NAME[rating]}
             style={{ "--progress": `${progress}%` }}
             onClick={() => onRate(rating)}
           >

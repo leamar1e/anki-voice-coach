@@ -7,7 +7,7 @@ import { IconButton } from "./IconButton";
 function phaseTitle(state: CoachState): string {
   const countdown = state.countdown.value;
   switch (state.phase.value) {
-    case "idle": return state.active.value ? "Keine Karte" : "Pausiert";
+    case "idle": return state.active.value ? "Keine Karte" : "Bereit";
     case "asking": return state.listening.value ? "Hört zu" : "Mikrofon aus";
     case "grading": return "Bewertet …";
     case "learning": return "Lernt dazu …";
@@ -45,9 +45,10 @@ export function Header({ state, actions }: HeaderProps) {
   return (
     <header class="head">
       <MicMeter listening={state.listening.value} onToggle={actions.onToggleMic} />
-      <div class="phase" role="status">
+      {/* Only the status line is announced; the title ticks every second during the countdown. */}
+      <div class="phase">
         <strong>{phaseTitle(state)}</strong>
-        <span>{state.status.value}</span>
+        <span role="status">{state.status.value}</span>
       </div>
       <IconButton label="Einstellungen" icon={Settings} onClick={actions.onOpenOptions} />
       <IconButton

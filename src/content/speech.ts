@@ -58,7 +58,8 @@ export function createSpeech({ getSettings, onFinal, onInterim, onBlocked, onLis
         if (result.isFinal) onFinal(transcript.trim());
         else interim += transcript;
       }
-      onInterim(interim);
+      // An empty interim right after a final result would blank the heard text.
+      if (interim) onInterim(interim);
     };
     rec.onerror = (event) => {
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {

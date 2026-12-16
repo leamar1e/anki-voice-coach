@@ -144,15 +144,17 @@ export function createCoach({ page, speech, state, send, getSettings }: CoachOpt
       setStatus("Keine Karte gefunden. In AnkiWeb einen Stapel zum Lernen öffnen.");
       return speak("Ich finde keine Karte. Vielleicht bist du für heute fertig.");
     }
+    const card = page.readCard();
     if (pageState === "answer") {
       // Revealed by hand: nothing to grade, the user rates.
-      session.lastResult = null;
+      showCard(card.front ?? card.full);
+      session.back = card.back ?? "";
+      state.back.value = session.back;
       session.go("confirming");
       setStatus("Antwort ist schon aufgedeckt – Bewertung sagen.");
       return;
     }
     if (!session.go("asking")) return;
-    const card = page.readCard();
     showCard(card.front ?? card.full);
     if (getSettings().readQuestion) await speak(session.front);
     // Thinking time starts once the question has been read out.

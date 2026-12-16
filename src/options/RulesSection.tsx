@@ -34,6 +34,14 @@ function RuleList() {
 // The learned rules from CLAUDE.md, as a list or as the raw Markdown.
 export function RulesSection() {
   const editing = useSignal(false);
+  // The editor works on a copy, so a rule Claude learns meanwhile in an
+  // AnkiWeb tab cannot overwrite unsaved typing. Saved on blur.
+  const draft = useSignal("");
+
+  const toggleEditing = () => {
+    if (!editing.value) draft.value = claudeMd.value;
+    editing.value = !editing.value;
+  };
   const count = listRules(claudeMd.value).length;
 
   const importFile = async (input: HTMLInputElement) => {
@@ -48,7 +56,7 @@ export function RulesSection() {
       note="Claude formuliert aus Feedback wie „Merk dir: die Jahreszahl ist egal“ eine Regel und hält sich bei späteren Bewertungen daran."
       actions={
         <>
-          <Button onClick={() => (editing.value = !editing.value)}>{editing.value ? "Als Liste anzeigen" : "Als Text bearbeiten"}</Button>
+          <Button onClick={toggleEditing}>{editing.value ? "Als Liste anzeigen" : "Als Text bearbeiten"}</Button>
           <Button onClick={() => downloadText("CLAUDE.md", claudeMd.value)}>CLAUDE.md exportieren</Button>
           <label class="button">
             Importieren …
@@ -62,8 +70,9 @@ export function RulesSection() {
           class="markdown"
           aria-label="CLAUDE.md bearbeiten"
           spellcheck={false}
-          value={claudeMd.value}
-          onChange={(e) => updateClaudeMd(e.currentTarget.value)}
+          value={draft.value}
+          onInput={(e) => (draft.value = e.currentTarget.value)}
+          onChange={() => updateClaudeMd(draft.value)}
         />
       ) : (
         <RuleList />

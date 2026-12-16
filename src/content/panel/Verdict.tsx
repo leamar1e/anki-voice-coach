@@ -1,5 +1,6 @@
 import { Check, ChevronRight, X } from "lucide-preact";
 import type { ComponentChildren } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import { type GradeResult, RATING_NAME } from "../../lib/grading";
 import type { LearnedRule } from "../../messages";
 
@@ -27,10 +28,13 @@ interface VerdictProps {
 }
 
 export function Verdict({ result, learned }: VerdictProps) {
+  const section = useRef<HTMLElement>(null);
+  // A long card pushes the verdict below the fold; bring each new one up.
+  useEffect(() => section.current?.scrollIntoView({ block: "start", behavior: "smooth" }), [result]);
   const tips = tipsOf(result.improve);
   const reason = result.reason || result.feedback;
   return (
-    <section class="verdict" data-rating={result.rating} aria-label="Bewertung von Claude">
+    <section ref={section} class="verdict" data-rating={result.rating} aria-label="Bewertung von Claude">
       <div class="grade">
         <h2 class="grade-word">{RATING_NAME[result.rating]}</h2>
         <span class="grade-check">
